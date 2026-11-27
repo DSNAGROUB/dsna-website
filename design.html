@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>صمّم كوبك 3D | دسنا التجارية</title>
+  <meta name="description" content="ارفع شعارك وشوفه على كوب ورقي ثلاثي الأبعاد، اختر النوع والمقاس واللون، وأرسل تصميمك لدسنا مباشرة.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css?v=9">
+  <link rel="stylesheet" href="assets/css/designer.css?v=9">
+  <link rel="icon" href="assets/img/dsna-mark.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#2E3192">
+  <meta name="application-name" content="DSNA">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="DSNA">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./assets/vendor/three/three.module.min.js",
+        "three/addons/": "./assets/vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body class="page-designer">
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="dsna-mark" viewBox="30 178 790 536">
+      <path d="M36 182 H490 C700 182 815 300 815 450 C815 625 690 710 470 710 H165 C105 710 75 703 62 692 C36 660 31 600 41 535 L270 530 C302 530 316 546 332 575 C362 628 402 665 428 665 C455 665 522 612 545 540 C560 495 560 405 545 360 C522 292 458 222 428 222 C400 222 357 262 332 308 C316 338 302 355 270 355 L36 352 Z"/>
+    </symbol>
+  </svg>
+
+  <!-- ===== الهيدر ===== -->
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a href="index.html" class="brand" aria-label="دسنا - الرئيسية">
+        <svg class="brand-mark"><use href="#dsna-mark"/></svg>
+        <span class="brand-text">DSNA</span>
+      </a>
+      <nav class="main-nav" id="mainNav" aria-label="القائمة الرئيسية">
+        <a href="index.html">الرئيسية</a>
+        <a href="index.html#products">منتجاتنا</a>
+        <a href="design.html" class="active" aria-current="page">صمّم كوبك</a>
+        <a href="index.html#why">ليش دسنا</a>
+        <a href="index.html#about">من نحن</a>
+        <a href="index.html#contact">تواصل معنا</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-primary btn-sm" href="https://wa.me/966590180000?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A3%D8%A8%D8%BA%D9%89%20%D8%B9%D8%B1%D8%B6%20%D8%B3%D8%B9%D8%B1%20%D9%84%D8%A3%D9%83%D9%88%D8%A7%D8%A8%20%D9%88%D8%B1%D9%82%D9%8A%D8%A9" target="_blank" rel="noopener">اطلب عرض سعر</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="designer-head">
+      <div class="container">
+        <span class="eyebrow">معاينة ثلاثية الأبعاد</span>
+        <h1>صمّم كوبك وشوفه <em>3D</em> قبل الطباعة</h1>
+        <p>ارفع شعارك أو تصميمك، اختر نوع الكوب ومقاسه ولونه، ولفّ الكوب بإصبعك وشوفه من كل الجهات. إذا عجبك أرسله لنا بضغطة.</p>
+      </div>
+    </section>
+
+    <section class="designer container">
+      <!-- ===== العارض ===== -->
+      <div class="viewer-col">
+        <div class="viewer" id="viewer">
+          <div class="viewer-loading" id="viewerLoading">
+            <span class="spinner" aria-hidden="true"></span>
+            <span>جاري تجهيز الكوب…</span>
+          </div>
+          <div class="viewer-error" id="viewerError" hidden>
+            <strong>متصفحك ما يدعم العرض ثلاثي الأبعاد.</strong>
+            <span>جرّب متصفح Chrome أو Safari محدّث، أو أرسل لنا شعارك على واتساب ونصمم لك المعاينة.</span>
+          </div>
+          <div class="viewer-tools">
+            <button type="button" class="tool-btn" id="btnRotate" aria-pressed="true" title="إيقاف الدوران التلقائي">
+              <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+              <span>دوران</span>
+            </button>
+            <button type="button" class="tool-btn" id="btnResetView" title="إرجاع العرض">
+              <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              <span>إعادة</span>
+            </button>
+          </div>
+          <p class="viewer-hint">اسحب يمين ويسار لتدوير الكوب<span class="hint-desktop"> • قرّب بالعجلة</span></p>
+        </div>
+        <p class="viewer-note">المعاينة تقريبية للتوضيح، وفريق دسنا يرسل لك بروفة نهائية للاعتماد قبل الطباعة.</p>
+      </div>
+
+      <!-- ===== لوحة التحكم ===== -->
+      <form class="panel" id="designerForm" onsubmit="return false" novalidate>
+
+        <fieldset class="step">
+          <legend><span class="step-num">1</span> ارفع تصميمك</legend>
+          <label class="dropzone" id="dropzone">
+            <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>
+            <strong>اسحب الصورة هنا أو اضغط للاختيار</strong>
+            <span>PNG بخلفية شفافة أفضل خيار • JPG • SVG • حتى 15 ميجا</span>
+          </label>
+          <div class="file-row" id="fileRow" hidden>
+            <img id="fileThumb" alt="">
+            <div class="file-info">
+              <strong id="fileName"></strong>
+              <span id="fileMeta"></span>
+            </div>
+            <button type="button" class="link-btn" id="btnRemoveFile">حذف</button>
+          </div>
+          <p class="msg msg-warn" id="fileWarn" hidden></p>
+          <p class="msg msg-error" id="fileError" role="alert" hidden></p>
+        </fieldset>
+
+        <fieldset class="step">
+          <legend><span class="step-num">2</span> طريقة الطباعة</legend>
+          <div class="segmented" data-group="mode">
+            <button type="button" data-value="front" aria-pressed="true">شعار أمامي</button>
+            <button type="button" data-value="both" aria-pressed="false">أمامي وخلفي</button>
+            <button type="button" data-value="wrap" aria-pressed="false">تغليف كامل</button>
+          </div>
+          <div class="sliders" id="logoSliders">
+            <label class="slider">
+              <span>حجم الشعار <output id="outScale">45%</output></span>
+              <input type="range" id="rngScale" min="0.15" max="0.9" step="0.01" value="0.45">
+            </label>
+            <label class="slider">
+              <span>الارتفاع <output id="outPosY">الوسط</output></span>
+              <input type="range" id="rngPosY" min="0" max="1" step="0.01" value="0.5">
+            </label>
+            <label class="slider">
+              <span>التدوير حول الكوب <output id="outRot">0°</output></span>
+              <input type="range" id="rngRot" min="-180" max="180" step="1" value="0">
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="step">
+          <legend><span class="step-num">3</span> نوع الكوب</legend>
+          <div class="type-cards" data-group="type">
+            <button type="button" data-value="single" aria-pressed="true">
+              <strong>جدار واحد</strong><span>للمشروبات الباردة والمشروبات الحارة السريعة</span>
+            </button>
+            <button type="button" data-value="double" aria-pressed="false">
+              <strong>جدار مزدوج</strong><span>عزل أعلى يحمي اليد ويحفظ الحرارة</span>
+            </button>
+            <button type="button" data-value="ripple" aria-pressed="false">
+              <strong>جدار مموّج</strong><span>قبضة مريحة وعزل ممتاز بدون كم</span>
+            </button>
+          </div>
+        </fieldset>
+
+        <fieldset class="step">
+          <legend><span class="step-num">4</span> المقاس</legend>
+          <div class="chips" data-group="size">
+            <button type="button" data-value="4" aria-pressed="false">4 oz</button>
+            <button type="button" data-value="6" aria-pressed="false">6 oz</button>
+            <button type="button" data-value="8" aria-pressed="false">8 oz</button>
+            <button type="button" data-value="10" aria-pressed="false">10 oz</button>
+            <button type="button" data-value="12" aria-pressed="true">12 oz</button>
+            <button type="button" data-value="16" aria-pressed="false">16 oz</button>
+            <button type="button" data-value="20" aria-pressed="false">20 oz</button>
+            <button type="button" data-value="24" aria-pressed="false">24 oz</button>
+          </div>
+        </fieldset>
+
+        <fieldset class="step">
+          <legend><span class="step-num">5</span> لون الكوب</legend>
+          <div class="swatches" data-group="color">
+            <button type="button" data-value="#ffffff" aria-pressed="true" style="--c:#ffffff" aria-label="أبيض" title="أبيض"></button>
+            <button type="button" data-value="#c9a47c" aria-pressed="false" style="--c:#c9a47c" aria-label="كرافت" title="كرافت"></button>
+            <button type="button" data-value="#1f2228" aria-pressed="false" style="--c:#1f2228" aria-label="أسود" title="أسود"></button>
+            <button type="button" data-value="#2e3192" aria-pressed="false" style="--c:#2e3192" aria-label="كحلي" title="كحلي"></button>
+            <button type="button" data-value="#0f9bd7" aria-pressed="false" style="--c:#0f9bd7" aria-label="سماوي" title="سماوي"></button>
+            <button type="button" data-value="#2e7d4f" aria-pressed="false" style="--c:#2e7d4f" aria-label="أخضر" title="أخضر"></button>
+            <button type="button" data-value="#c62f3a" aria-pressed="false" style="--c:#c62f3a" aria-label="أحمر" title="أحمر"></button>
+            <label class="swatch-custom" title="لون مخصص">
+              <input type="color" id="customColor" value="#f2c94c" aria-label="اختر لون مخصص">
+              <span>+</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="step">
+          <legend><span class="step-num">6</span> الغطاء</legend>
+          <div class="segmented" data-group="lid">
+            <button type="button" data-value="black" aria-pressed="true">أسود</button>
+            <button type="button" data-value="white" aria-pressed="false">أبيض</button>
+            <button type="button" data-value="none" aria-pressed="false">بدون غطاء</button>
+          </div>
+        </fieldset>
+
+        <fieldset class="step">
+          <legend><span class="step-num">7</span> الكمية التقريبية <small>(اختياري)</small></legend>
+          <input class="input" type="number" id="qty" inputmode="numeric" min="1" step="1" placeholder="مثال: 5000 كوب">
+        </fieldset>
+
+        <dl class="summary" id="summary" aria-live="polite"></dl>
+
+        <div class="panel-actions">
+          <button type="button" class="btn btn-wa" id="btnSend">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16.04 3C9 3 3.3 8.7 3.3 15.7c0 2.5.7 4.8 1.9 6.8L3 29l6.7-2.1c1.9 1.1 4.1 1.7 6.4 1.7 7 0 12.7-5.7 12.7-12.7C28.8 8.7 23.1 3 16.04 3Zm0 23.2c-2.1 0-4.1-.6-5.8-1.7l-.4-.3-4 1.3 1.3-3.9-.3-.4a10.4 10.4 0 0 1-1.6-5.5c0-5.8 4.7-10.5 10.6-10.5 5.8 0 10.5 4.7 10.5 10.5S21.9 26.2 16.04 26.2Z"/></svg>
+            أرسل التصميم على واتساب
+          </button>
+          <button type="button" class="btn btn-ghost" id="btnDownload">حمّل صورة المعاينة</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a href="index.html" class="brand brand--light" aria-label="دسنا">
+        <svg class="brand-mark"><use href="#dsna-mark"/></svg>
+        <span class="brand-text">DSNA</span>
+      </a>
+      <nav class="footer-nav" aria-label="روابط الفوتر">
+        <a href="index.html">الرئيسية</a>
+        <a href="index.html#products">منتجاتنا</a>
+        <a href="design.html">صمّم كوبك</a>
+        <a href="index.html#about">من نحن</a>
+        <a href="index.html#contact">تواصل معنا</a>
+      </nav>
+      <p class="copy">جميع الحقوق محفوظة © <span id="year">2026</span> شركة دسنا التجارية</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/js/main.js?v=9" defer></script>
+  <script type="module" src="assets/js/designer.js?v=9"></script>
+</body>
+</html>
