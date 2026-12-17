@@ -94,7 +94,8 @@ main { max-width: 860px; margin: 0 auto; padding: 14px 14px 40px; }
 .customer .name { font-size: 1.2rem; font-weight: 800; }
 .customer .phone { direction: ltr; text-align: right; color: var(--muted); }
 .actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 12px; }
-.preview { border-radius: 12px; overflow: hidden; background: #eef1f7; }
+.preview { display: block; border-radius: 12px; overflow: hidden; background: #eef1f7; }
+.preview img { width: 100%; height: auto; }
 .files { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 .logo-box { display: flex; gap: 12px; align-items: center; margin-top: 12px; padding: 10px; border: 1px dashed var(--line); border-radius: 12px; }
 .logo-box img { width: 72px; height: 72px; object-fit: contain; background: repeating-conic-gradient(#f0f0f3 0 25%, #fff 0 50%) 0 0 / 14px 14px; border-radius: 8px; }

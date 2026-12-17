@@ -39,8 +39,8 @@
     "VAPID_PUBLIC": "BAxbD9bk6OiRwh_BFpgVeREUy2ZYltJFIy_TDjun8IgEtOjIIfGn4dZhco3c3U5HMI4M6LCO4dF5ky4XncfWZug",
     "VAPID_SUBJECT": "https://dsna.net",
     // تُضبط بعد إعداد Cloudflare Access
-    "ACCESS_TEAM": "",
-    "ACCESS_AUD": ""
+    "ACCESS_TEAM": "jolly-silence-7b48",
+    "ACCESS_AUD": "f9a0c27e1c3872916b64649c26ba0492875335360d13319e5722070f520e545c"
   },
   // الأسرار (لا تُكتب هنا): VAPID_PRIVATE_JWK, TURNSTILE_SECRET
 
