@@ -140,12 +140,14 @@ async function createOrder(request, env, ctx) {
   const id = row.id;
 
   const keys = {};
+  // اسم فريد لكل ملف (حتى لو تكرر رقم الطلب بعد تصفير العداد ما تطلع صورة قديمة من الكاش)
+  const tag = crypto.randomUUID().slice(0, 8);
   if (previewBytes) {
-    keys.preview = `preview/${id}.png`;
+    keys.preview = `preview/${id}-${tag}.png`;
     await env.FILES.put(keys.preview, previewBytes, { metadata: { type: 'image/png' } });
   }
   if (logoBytes) {
-    keys.logo = `logo/${id}`;
+    keys.logo = `logo/${id}-${tag}`;
     await env.FILES.put(keys.logo, logoBytes, { metadata: { type: logoType, name: logoName } });
   }
   if (keys.preview || keys.logo) {
@@ -298,6 +300,10 @@ export default {
 
     // ----- admin.dsna.net -----
     if (host === env.ADMIN_HOST) {
+      // أيقونات التطبيق وملف manifest عامة (الجوال يجلبها بدون تسجيل دخول عند الإضافة للشاشة الرئيسية)
+      if (request.method === 'GET' && (/^\/icons\/[\w.-]+\.(png|svg)$/.test(url.pathname) || url.pathname === '/manifest.webmanifest')) {
+        return env.ASSETS.fetch(request);
+      }
       const email = await verifyAccess(request, env);
       if (!email) return new Response('غير مصرح', { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       if (url.pathname.startsWith('/api/')) {

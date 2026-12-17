@@ -171,10 +171,10 @@ function renderOrder(o) {
     el('div', { class: 'card' },
       el('h2', { text: 'التصميم' }),
       o.preview
-        ? el('a', { class: 'preview', href: o.preview, target: '_blank' }, el('img', { src: o.preview, alt: 'معاينة الكوب' }))
+        ? el('div', { class: 'preview zoomable', role: 'button', tabindex: '0', 'aria-label': 'تكبير المعاينة', onclick: () => openViewer(o.preview) }, el('img', { src: o.preview, alt: 'معاينة الكوب' }))
         : el('p', { class: 'empty', style: 'padding:10px 0', text: 'العميل ما أرفق معاينة.' }),
       o.logo ? el('div', { class: 'logo-box' },
-        el('img', { src: o.logo, alt: 'شعار العميل' }),
+        el('div', { class: 'zoomable', role: 'button', tabindex: '0', 'aria-label': 'تكبير الشعار', onclick: () => openViewer(o.logo) }, el('img', { src: o.logo, alt: 'شعار العميل' })),
         el('div', {}, el('small', { text: 'ملف الشعار الأصلي' }), el('b', { text: o.logo_name || 'logo' })),
         el('a', { class: 'btn btn-ghost', href: `${o.logo}?download`, text: 'تحميل' }),
       ) : null,
@@ -199,12 +199,23 @@ async function update(o, patch) {
 }
 
 // ---------- التنقل ----------
+let fromList = false; // هل وصلنا للصفحة الحالية من القائمة؟ (عشان الرجوع يرجع لنفس المكان)
 function route() {
+  closeViewer(true);
   const m = location.hash.match(/^#\/order\/(\d+)/);
+  $('btnBack').hidden = !m;
+  $('pushCard').classList.toggle('off-page', !!m);
   if (m) showOrder(m[1]);
   else { $('viewOrder').hidden = true; $('viewList').hidden = false; renderList(); }
 }
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', (e) => {
+  fromList = !/#\/order\//.test(new URL(e.oldURL).hash);
+  route();
+});
+$('btnBack').addEventListener('click', () => {
+  if (fromList && history.length > 1) history.back();
+  else location.hash = '#/';
+});
 $('btnRefresh').addEventListener('click', () => {
   loadList(true);
   const m = location.hash.match(/^#\/order\/(\d+)/);
@@ -223,8 +234,10 @@ function b64ToBytes(s) {
   return Uint8Array.from(b, c => c.charCodeAt(0));
 }
 
+let pushOn = false;
 async function pushState() {
   const card = $('pushCard');
+  const bell = $('btnBell');
   const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   if (!supported) {
     if (isIOS && !standalone) {
@@ -237,7 +250,11 @@ async function pushState() {
   }
   const sub = swReg && await swReg.pushManager.getSubscription();
   const on = Notification.permission === 'granted' && !!sub;
-  $('btnTestPush').hidden = !on;
+  pushOn = on;
+  bell.hidden = false;
+  bell.classList.toggle('on', on);
+  bell.setAttribute('aria-label', on ? 'الإشعارات مفعّلة' : 'تفعيل الإشعارات');
+  bell.title = on ? 'الإشعارات مفعّلة' : 'تفعيل الإشعارات';
   if (on) { card.hidden = true; return; }
   card.hidden = false;
   $('btnPush').hidden = false;
@@ -263,7 +280,32 @@ async function enablePush() {
   } finally { btn.disabled = false; pushState(); }
 }
 $('btnPush').addEventListener('click', enablePush);
+function toggleMenu(open) {
+  const menu = $('bellMenu');
+  const show = open ?? menu.hidden;
+  menu.hidden = !show;
+  $('btnBell').setAttribute('aria-expanded', String(show));
+}
+$('btnBell').addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (!pushOn) { enablePush(); return; }
+  toggleMenu();
+});
+document.addEventListener('click', (e) => { if (!e.target.closest('.bell-wrap')) toggleMenu(false); });
+$('btnPushOff').addEventListener('click', async () => {
+  toggleMenu(false);
+  try {
+    const sub = await swReg.pushManager.getSubscription();
+    if (sub) {
+      await api('/api/push/unsubscribe', { method: 'POST', body: { endpoint: sub.endpoint } });
+      await sub.unsubscribe();
+    }
+    toast('انوقفت الإشعارات على هذا الجهاز');
+  } catch { toast('تعذر الإيقاف، حاول مرة ثانية'); }
+  pushState();
+});
 $('btnTestPush').addEventListener('click', async () => {
+  toggleMenu(false);
   try {
     const r = await api('/api/push/test', { method: 'POST' });
     toast(r.sent ? `انرسل لـ ${r.sent} جهاز` : 'ما فيه أجهزة مفعّلة');
@@ -273,6 +315,103 @@ $('btnTestPush').addEventListener('click', async () => {
 navigator.serviceWorker?.addEventListener('message', (e) => {
   if (e.data?.type === 'new-order') loadList(false);
 });
+
+// ---------- عارض الصور (تكبير / تصغير / سحب) ----------
+const V = { scale: 1, x: 0, y: 0, min: 1, max: 6, pointers: new Map(), start: null, open: false };
+function applyView() {
+  $('viewerImg').style.transform = `translate(${V.x}px, ${V.y}px) scale(${V.scale})`;
+  $('vZoom').textContent = Math.round(V.scale * 100) + '%';
+}
+function clampPan() {
+  const img = $('viewerImg'), st = $('viewerStage');
+  const w = img.offsetWidth * V.scale, h = img.offsetHeight * V.scale;
+  const mx = Math.max(0, (w - st.clientWidth) / 2), my = Math.max(0, (h - st.clientHeight) / 2);
+  V.x = Math.min(mx, Math.max(-mx, V.x));
+  V.y = Math.min(my, Math.max(-my, V.y));
+}
+// تكبير حول نقطة معيّنة (عشان المكان اللي تحت إصبعك يبقى ثابت)
+function zoomTo(next, cx, cy) {
+  const st = $('viewerStage').getBoundingClientRect();
+  next = Math.min(V.max, Math.max(V.min, next));
+  const px = (cx ?? st.left + st.width / 2) - (st.left + st.width / 2);
+  const py = (cy ?? st.top + st.height / 2) - (st.top + st.height / 2);
+  const k = next / V.scale;
+  V.x = px - (px - V.x) * k;
+  V.y = py - (py - V.y) * k;
+  V.scale = next;
+  if (V.scale === 1) { V.x = 0; V.y = 0; }
+  clampPan(); applyView();
+}
+function openViewer(src) {
+  const img = $('viewerImg');
+  img.src = src;
+  V.scale = 1; V.x = 0; V.y = 0; applyView();
+  $('viewer').hidden = false;
+  V.open = true;
+  document.body.style.overflow = 'hidden';
+  history.pushState({ viewer: true }, '');
+  $('vClose').focus();
+}
+function closeViewer(fromNav) {
+  if (!V.open) return;
+  V.open = false;
+  $('viewer').hidden = true;
+  document.body.style.overflow = '';
+  V.pointers.clear();
+  if (!fromNav && history.state?.viewer) history.back();
+}
+window.addEventListener('popstate', () => { if (V.open) closeViewer(true); });
+$('vClose').addEventListener('click', () => closeViewer());
+$('vIn').addEventListener('click', () => zoomTo(V.scale * 1.5));
+$('vOut').addEventListener('click', () => zoomTo(V.scale / 1.5));
+$('vReset').addEventListener('click', () => zoomTo(1));
+document.addEventListener('keydown', (e) => {
+  if (!V.open) return;
+  if (e.key === 'Escape') closeViewer();
+  else if (e.key === '+' || e.key === '=') zoomTo(V.scale * 1.25);
+  else if (e.key === '-') zoomTo(V.scale / 1.25);
+});
+const stage = $('viewerStage');
+stage.addEventListener('wheel', (e) => { e.preventDefault(); zoomTo(V.scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); }, { passive: false });
+let lastTap = 0;
+stage.addEventListener('pointerdown', (e) => {
+  stage.setPointerCapture(e.pointerId);
+  V.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (V.pointers.size === 1) {
+    const now = Date.now();
+    if (now - lastTap < 300) zoomTo(V.scale > 1 ? 1 : 2.5, e.clientX, e.clientY); // نقرتين
+    lastTap = now;
+    V.start = { x: e.clientX - V.x, y: e.clientY - V.y };
+    stage.classList.add('dragging');
+  } else if (V.pointers.size === 2) {
+    const [a, b] = [...V.pointers.values()];
+    V.start = { dist: Math.hypot(a.x - b.x, a.y - b.y), scale: V.scale };
+  }
+});
+stage.addEventListener('pointermove', (e) => {
+  if (!V.pointers.has(e.pointerId)) return;
+  V.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (V.pointers.size === 2 && V.start?.dist) {
+    const [a, b] = [...V.pointers.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    zoomTo(V.start.scale * d / V.start.dist, (a.x + b.x) / 2, (a.y + b.y) / 2);
+  } else if (V.pointers.size === 1 && V.start && V.start.x !== undefined && V.scale > 1) {
+    V.x = e.clientX - V.start.x; V.y = e.clientY - V.start.y;
+    clampPan(); applyView();
+  }
+});
+function endPointer(e) {
+  V.pointers.delete(e.pointerId);
+  stage.classList.remove('dragging');
+  if (V.pointers.size === 1) {
+    const p = [...V.pointers.values()][0];
+    V.start = { x: p.x - V.x, y: p.y - V.y };
+  } else if (!V.pointers.size) V.start = null;
+}
+stage.addEventListener('pointerup', endPointer);
+stage.addEventListener('pointercancel', endPointer);
+// الضغط على الخلفية (بدون تكبير) يقفل العارض
+stage.addEventListener('click', (e) => { if (e.target === stage && V.scale === 1) closeViewer(); });
 
 // ---------- التشغيل ----------
 (async function init() {

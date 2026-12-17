@@ -131,3 +131,50 @@ textarea {
   .order > .full { grid-column: 1 / -1; }
 }
 .chip.wa { background: #dcf8e6; color: #128c4b; margin-inline-start: 8px; font-size: .72rem; vertical-align: 2px; }
+
+/* رأس الصفحة: الجرس والرجوع على اليمين */
+.top { gap: 10px; }
+.top-start { display: flex; gap: 8px; align-items: center; }
+.top .brand { margin-inline-end: auto; }
+.icon-btn[hidden] { display: none; }
+.bell-wrap { position: relative; }
+.bell { position: relative; }
+.bell .dot { position: absolute; top: 7px; inset-inline-end: 8px; width: 9px; height: 9px; border-radius: 50%; background: #25D366; border: 2px solid #fff; display: none; }
+.bell.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+.bell.on .dot { display: block; }
+.menu {
+  position: absolute; top: calc(100% + 8px); inset-inline-start: 0; z-index: 30; min-width: 230px;
+  background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 40px rgba(20,24,60,.15);
+  padding: 6px; display: grid;
+}
+.menu[hidden] { display: none; }
+.menu-title { margin: 6px 10px 8px; font-size: .82rem; color: var(--muted); }
+.menu button { background: none; border: 0; text-align: start; padding: 11px 12px; border-radius: 10px; font-weight: 500; }
+.menu button:hover { background: var(--bg); }
+#btnPushOff { color: #c62f3a; }
+
+/* الصور قابلة للتكبير */
+.zoomable { cursor: zoom-in; position: relative; display: block; }
+.zoomable::after {
+  content: '⤢ تكبير'; position: absolute; bottom: 8px; inset-inline-start: 8px; font-size: .75rem;
+  background: rgba(0,0,0,.55); color: #fff; padding: 3px 8px; border-radius: 99px;
+}
+.logo-box .zoomable::after { content: '⤢'; bottom: 4px; inset-inline-start: 4px; padding: 1px 6px; }
+
+/* عارض الصور */
+.viewer { position: fixed; inset: 0; z-index: 50; background: rgba(12,14,30,.94); display: flex; flex-direction: column; }
+.viewer[hidden] { display: none; }
+.viewer-stage { flex: 1; overflow: hidden; touch-action: none; display: grid; place-items: center; cursor: grab; }
+.viewer-stage.dragging { cursor: grabbing; }
+.viewer-stage img {
+  max-width: 100%; max-height: 100%; user-select: none; -webkit-user-drag: none; transform-origin: center center;
+  will-change: transform; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+}
+.viewer-bar {
+  display: flex; gap: 10px; justify-content: center; align-items: center;
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+}
+.vbtn { width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; font-size: 1.35rem; line-height: 1; }
+.vbtn:active { background: rgba(255,255,255,.28); }
+.vzoom { color: #fff; min-width: 56px; text-align: center; font-weight: 700; direction: ltr; }
+.push-card.off-page { display: none; }
