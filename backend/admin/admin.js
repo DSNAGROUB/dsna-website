@@ -123,7 +123,12 @@ function updateBadge() {
 // ---------- السعر التقديري (نفس جدول الموقع: assets/js/pricing.js) ----------
 const PRICE_TIERS = [[1, 2999], [3000, 5999], [6000, 10999], [11000, 20999], [21000, 50999], [51000, Infinity]];
 const PRICES = { 4: [290, 250, 200, 190, 180, 175], 7: [350, 290, 250, 240, 230, 225], 9: [450, 380, 340, 330, 320, 310], 12: [550, 450, 410, 390, 380, 370] };
-const LID_PRICES = { 9: { white: 90, black: 90, clear: 90, premium: 200 } };
+const LID_PRICES = {
+  4: { white: 70, black: 70, clear: 70, premium: 180 },
+  7: { white: 80, black: 80, clear: 80, premium: 190 },
+  9: { white: 90, black: 90, clear: 90, premium: 200 },
+  12: { white: 100, black: 100, clear: 100, premium: 210 },
+};
 const VAT = 0.15;
 function priceText(o) {
   const q = Number(o.qty) || 0;

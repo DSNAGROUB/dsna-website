@@ -4,7 +4,7 @@
 const ORDER_API = 'https://api.dsna.net/orders';
 const WA_NUMBER = '966590180000';
 const MAX_FILE_MB = 15;
-import { estimate, estimateText, renderPriceBox, MIN_QTY } from './pricing.js?v=3';
+import { estimate, estimateText, renderPriceBox, MIN_QTY } from './pricing.js?v=4';
 
 const LABELS = {
   type: { single: 'جدار واحد', double: 'جدار مزدوج', ripple: 'جدار مموّج' },

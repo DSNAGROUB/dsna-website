@@ -25,7 +25,10 @@ export const PRICED_TYPES = ['double'];
 
 // أسعار الأغطية لكل 1000 غطاء حسب المقاس. تُباع بمضاعفات الألف فقط (1000، 2000، ...) والحد الأدنى 1000
 export const LID_PRICES = {
+  4: { white: 70, black: 70, clear: 70, premium: 180 },
+  7: { white: 80, black: 80, clear: 80, premium: 190 },
   9: { white: 90, black: 90, clear: 90, premium: 200 },
+  12: { white: 100, black: 100, clear: 100, premium: 210 },
 };
 export const LID_PACK = 1000;
 export const LID_NAMES = { white: 'غطاء أبيض', black: 'غطاء أسود', clear: 'غطاء شفاف', premium: 'غطاء فاخر' };
