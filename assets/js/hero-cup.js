@@ -9,7 +9,7 @@ const COLORS = {
   body: '#2F33A2',    // كحلي الكوب
   sky: '#0F9BD7',     // الشريط السماوي
   white: '#FFFFFF',
-  base: '#1F226E',    // أسفل الكوب
+  base: '#F4F5FA',    // أسفل الكوب (أبيض)
   rim: '#E9EDF7',
   inside: '#F4F5FA',
   lid: '#2A2F3B',
