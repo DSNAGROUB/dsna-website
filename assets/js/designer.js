@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
-import { estimate, estimateText, renderPriceBox } from './pricing.js?v=1';
+import { estimate, estimateText, renderPriceBox } from './pricing.js?v=2';
 
 // ---------- الإعدادات (عدّلها من هنا) ----------
 const WA_NUMBER = '966590180000';

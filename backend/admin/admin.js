@@ -121,18 +121,18 @@ function updateBadge() {
 }
 
 // ---------- السعر التقديري (نفس جدول الموقع: assets/js/pricing.js) ----------
-const PRICE_TIERS = [[1000, 2999], [3000, 5999], [6000, 10999], [11000, 20999], [21000, 50999], [51000, Infinity]];
+const PRICE_TIERS = [[1, 2999], [3000, 5999], [6000, 10999], [11000, 20999], [21000, 50999], [51000, Infinity]];
 const PRICES = { 4: [290, 250, 200, 190, 180, 175], 7: [350, 290, 250, 240, 230, 225], 9: [450, 380, 340, 330, 320, 310], 12: [550, 450, 410, 390, 380, 370] };
-const CLICHE = 200;
+const VAT = 0.15;
 function priceText(o) {
   const q = Number(o.qty) || 0;
   if (!q) return 'الكمية غير محددة';
   if (o.type !== 'double' || !PRICES[o.size]) return 'غير موجود في عرض الأسعار (جدار مزدوج 4/7/9/12 فقط)';
-  if (q < 1000) return 'أقل من الحد الأدنى (1,000 كوب)';
   const i = PRICE_TIERS.findIndex(([a, b]) => q >= a && q <= b);
   const perK = PRICES[o.size][i];
-  const cups = perK * q / 1000;
-  return `${fmtNum(cups + CLICHE)} ريال (${perK} ريال للألف × ${fmtNum(q)} + كليشة ${CLICHE})`;
+  const sub = perK * q / 1000;
+  const money = (n) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${money(sub * (1 + VAT))} ريال شامل الضريبة (${perK} ريال للألف × ${fmtNum(q)} = ${money(sub)} + ضريبة 15%)`;
 }
 
 // ---------- تفاصيل الطلب ----------

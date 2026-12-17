@@ -224,7 +224,7 @@ p { margin: 0 0 1em; }
 .size-item b { font-family: "Montserrat", sans-serif; font-size: 1.05rem; color: var(--ink); direction: ltr; }
 .size-ml { font-size: .82rem; color: var(--sky); font-weight: 700; }
 .size-use { font-size: .8rem; color: var(--muted); line-height: 1.5; min-height: 2.4em; }
-.size-price { margin-top: 6px; font-size: .74rem; font-weight: 700; color: var(--navy); background: #eef0ff; border-radius: 99px; padding: 3px 9px; line-height: 1.5; }
+
 .size-item:hover, .size-item:focus-visible { border-color: var(--navy); translate: 0 -6px; box-shadow: var(--shadow); outline: none; }
 .size-item:hover .size-cup, .size-item:focus-visible .size-cup {
   background: linear-gradient(90deg, var(--navy-700), var(--navy) 45%, var(--navy-700));

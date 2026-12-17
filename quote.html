@@ -147,8 +147,8 @@
 
         <fieldset class="step">
           <legend><span class="step-num">5</span> الكمية المطلوبة <i aria-hidden="true">*</i></legend>
-          <input class="input" type="number" id="qty" inputmode="numeric" min="1000" step="100" placeholder="مثال: 5000 كوب">
-          <small class="field-err" id="errQty" hidden>اكتب الكمية المطلوبة (الحد الأدنى 1,000 كوب)</small>
+          <input class="input" type="number" id="qty" inputmode="numeric" min="1" step="1" placeholder="مثال: 5000 كوب">
+          <small class="field-err" id="errQty" hidden>اكتب الكمية المطلوبة</small>
           <div class="price-box" id="priceBox" aria-live="polite"></div>
         </fieldset>
 
@@ -228,6 +228,6 @@
 
   <script src="assets/js/main.js?v=13" defer></script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-  <script type="module" src="assets/js/quote.js?v=3"></script>
+  <script type="module" src="assets/js/quote.js?v=4"></script>
 </body>
 </html>
