@@ -600,7 +600,8 @@ function snapshotCanvas() {
   const prevPR = renderer.getPixelRatio();
   const prevAspect = camera.aspect;
   const prevPos = camera.position.clone();
-  const dir = camera.position.clone().sub(controls.target).normalize();
+  // زاوية ثابتة من الأمام دائمًا (الشعار مواجه)، مهما كان العميل مدوّر الكوب
+  const dir = VIEW_DIR.clone();
   const f = computeFit(1, 1.28);
   const target = new THREE.Vector3(0, f.targetY, 0);
   renderer.setPixelRatio(1);
