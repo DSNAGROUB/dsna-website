@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
-import { estimate, estimateText, renderPriceBox, lidCount } from './pricing.js?v=5';
+import { estimate, estimateText, renderPriceBox, lidCount, lidQtyError } from './pricing.js?v=6';
 
 // ---------- الإعدادات (عدّلها من هنا) ----------
 const WA_NUMBER = '966590180000';
@@ -49,7 +49,7 @@ const ui = {
   remove: $('btnRemoveFile'), sliders: $('logoSliders'),
   scale: $('rngScale'), posY: $('rngPosY'), rot: $('rngRot'),
   outScale: $('outScale'), outPosY: $('outPosY'), outRot: $('outRot'),
-  custom: $('customColor'), qty: $('qty'), lidQty: $('lidQty'), lidQtyWrap: $('lidQtyWrap'), summary: $('summary'),
+  custom: $('customColor'), qty: $('qty'), lidQty: $('lidQty'), lidQtyWrap: $('lidQtyWrap'), errLidQty: $('errLidQty'), summary: $('summary'),
   send: $('btnSend'), download: $('btnDownload'),
   btnRotate: $('btnRotate'), btnReset: $('btnResetView'), toast: $('toast'),
 };
@@ -725,6 +725,7 @@ function specs() {
 }
 function updateSummary() {
   ui.lidQtyWrap.hidden = state.lid === 'none';
+  if (typeof checkLidQty === 'function') checkLidQty();
   renderPriceBox($('priceBox'), estimate(state.type, state.size, ui.qty.value, state.lid, ui.lidQty.value), state.size);
   ui.summary.innerHTML = '';
   for (const [k, v] of specs()) {
@@ -736,7 +737,22 @@ function updateSummary() {
 ui.qty.addEventListener('input', updateSummary);
 ui.lidQty.addEventListener('input', updateSummary);
 // الأغطية بالألف: نقرّب لأعلى عند الخروج من الخانة
-ui.lidQty.addEventListener('change', () => { const n = lidCount(ui.lidQty.value); ui.lidQty.value = n || ''; updateSummary(); });
+// تنبيه بالأحمر إذا الكمية مو من مضاعفات الألف
+function checkLidQty() {
+  const msg = state.lid === 'none' ? '' : lidQtyError(ui.lidQty.value);
+  ui.errLidQty.textContent = msg;
+  ui.errLidQty.hidden = !msg;
+  ui.lidQty.setAttribute('aria-invalid', String(!!msg));
+  return !msg;
+}
+ui.lidQty.addEventListener('input', checkLidQty);
+function lidQtyBlocked() {
+  if (checkLidQty()) return false;
+  ui.lidQty.focus({ preventScroll: true });
+  ui.lidQty.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  toast(ui.errLidQty.textContent);
+  return true;
+}
 function lidQtyText() {
   if (state.lid === 'none') return 'بدون';
   const n = lidCount(ui.lidQty.value);
@@ -877,6 +893,7 @@ async function submitOrder(channel) {
     toast('ارفع ملف التصميم PDF، أو تواصل معنا واتساب ونصمم لك');
     return;
   }
+  if (lidQtyBlocked()) return;
   if (!validateContact()) return;
   const token = document.querySelector('[name="cf-turnstile-response"]')?.value;
   if (!token) {

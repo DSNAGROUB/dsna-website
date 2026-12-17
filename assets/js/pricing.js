@@ -40,10 +40,18 @@ export const BIG_QTY = 100000;
 
 const nf = (n, d = 0) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 
-// كمية الأغطية: نقرّب لأعلى لأقرب ألف، وأقل شي 1000 (0 = ما يبي أغطية)
-export const lidCount = (n) => {
-  n = Math.floor(Number(n) || 0);
-  return n > 0 ? Math.max(LID_PACK, Math.ceil(n / LID_PACK) * LID_PACK) : 0;
+// كمية الأغطية: لازم تكون 1000 أو مضاعفاتها (0 / فاضي = ما يبي أغطية)
+export function lidQtyError(v) {
+  const n = Math.floor(Number(v) || 0);
+  if (!n) return '';
+  if (n < LID_PACK) return 'ما ينفع، الحد الأدنى للأغطية 1,000 غطاء';
+  if (n % LID_PACK) return 'ما ينفع، الأغطية تُباع بالألف فقط: 1,000 أو 2,000 أو 3,000 وهكذا';
+  return '';
+}
+// العدد المعتمد للأغطية (0 إذا فاضي أو غير صحيح)
+export const lidCount = (v) => {
+  const n = Math.floor(Number(v) || 0);
+  return n && !lidQtyError(n) ? n : 0;
 };
 
 // qty = كمية الأكواب، lidQty = كمية الأغطية (منفصلة)
@@ -84,11 +92,11 @@ export function estimateText(est) {
   if (est.cup) parts.push(`أكواب ${nf(est.cup.amount, 2)}`);
   if (est.lid) parts.push(`${nf(est.lid.count)} ${LID_NAMES[est.lid.kind]} ${nf(est.lid.amount, 2)}`);
   const missing = est.notes.length ? ' + باقي البنود يحددها فريق دسنا' : '';
-  return `${nf(est.total, 2)} ريال شامل الضريبة (${parts.join(' + ')})${missing}`;
+  return `${nf(est.total, 2)} ريال شامل الضريبة: ${parts.join(' + ')}${missing}`;
 }
 
 const NOTE_TEXT = (n, size) => ({
-  type: 'سعر الأكواب لهذا النوع يرسله لك فريق دسنا (الأسعار المعلنة لأكواب <b>الجدار المزدوج</b>).',
+  type: 'سعر الأكواب لهذا النوع يرسله لك فريق دسنا، والأسعار المعلنة لأكواب <b>الجدار المزدوج</b>.',
   size: `سعر أكواب مقاس ${size} أونصة يرسله لك فريق دسنا.`,
   lid: `سعر الغطاء لمقاس ${size} أونصة يرسله لك فريق دسنا.`,
 }[n]);
@@ -105,12 +113,12 @@ export function renderPriceBox(box, est, size) {
     const c = est.cup, l = est.lid;
     html = `<div class="pb-head">السعر</div>`
       + (c ? row('سعر الكوب الواحد', `${nf(c.perCup, 2)} ريال`)
-           + row(`${nf(est.qty)} كوب (${nf(c.perK)} ريال للألف)`, `${nf(c.amount, 2)} ريال`) : '')
-      + (l ? row(`${nf(l.count)} ${LID_NAMES[l.kind]} (${nf(l.perK)} ريال للألف)`, `${nf(l.amount, 2)} ريال`) : '')
+           + row(`${nf(est.qty)} كوب`, `${nf(c.amount, 2)} ريال`) : '')
+      + (l ? row(`${nf(l.count)} ${LID_NAMES[l.kind]}`, `${nf(l.amount, 2)} ريال`) : '')
       + row('ضريبة القيمة المضافة 15%', `${nf(est.vat, 2)} ريال`)
       + row('الإجمالي شامل الضريبة', `${nf(est.total, 2)} ريال`, 'pb-total')
       + (est.notes.length ? est.notes.map(n => `<p class="pb-hint pb-missing">${NOTE_TEXT(n, size)}</p>`).join('') : '')
-      + `<p class="pb-note">${l ? 'الأغطية تُباع بالألف (1000، 2000، ...) والحد الأدنى 1000 غطاء، وأي كمية بينها تتقرّب لأعلى. ' : ''}العينة ${SAMPLE} ريال وتنخصم من قيمة الطلب.${est.big ? ' للكميات فوق 100 ألف تواصل معنا لسعر خاص.' : ''}</p>`;
+      + `<p class="pb-note">${l ? 'الأغطية تُباع بالألف فقط، والحد الأدنى 1,000 غطاء. ' : ''}العينة ${SAMPLE} ريال وتنخصم من قيمة الطلب.${est.big ? ' للكميات فوق 100 ألف تواصل معنا لسعر خاص.' : ''}</p>`;
   }
   box.innerHTML = html;
   box.dataset.status = est.status;

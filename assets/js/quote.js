@@ -4,7 +4,7 @@
 const ORDER_API = 'https://api.dsna.net/orders';
 const WA_NUMBER = '966590180000';
 const MAX_FILE_MB = 15;
-import { estimate, estimateText, renderPriceBox, MIN_QTY, lidCount } from './pricing.js?v=5';
+import { estimate, estimateText, renderPriceBox, MIN_QTY, lidCount, lidQtyError } from './pricing.js?v=6';
 
 const LABELS = {
   type: { single: 'جدار واحد', double: 'جدار مزدوج', ripple: 'جدار مموّج' },
@@ -17,7 +17,7 @@ const state = { type: 'single', size: 12, lid: 'black', pdfFile: null };
 const ui = {
   input: $('pdfInput'), drop: $('pdfDrop'), row: $('pdfRow'), name: $('pdfName'), meta: $('pdfMeta'),
   remove: $('btnRemovePdf'), error: $('pdfError'), noFile: $('pdfNoFile'),
-  qty: $('qty'), errQty: $('errQty'), lidQty: $('lidQty'), lidQtyWrap: $('lidQtyWrap'),
+  qty: $('qty'), errQty: $('errQty'), lidQty: $('lidQty'), lidQtyWrap: $('lidQtyWrap'), errLidQty: $('errLidQty'),
   name_: $('cName'), phone: $('cPhone'), city: $('cCity'), notes: $('cNotes'),
   errName: $('errName'), errPhone: $('errPhone'), errCity: $('errCity'),
   btn: $('btnOrder'), send: $('btnSend'),
@@ -59,11 +59,27 @@ document.querySelectorAll('[data-group]').forEach(groupEl => {
 // ---------- السعر التقديري ----------
 function updatePrice() {
   ui.lidQtyWrap.hidden = state.lid === 'none';
+  if (typeof checkLidQty === 'function') checkLidQty();
   renderPriceBox($('priceBox'), estimate(state.type, state.size, ui.qty.value, state.lid, ui.lidQty.value), state.size);
 }
 ui.qty.addEventListener('input', updatePrice);
 ui.lidQty.addEventListener('input', updatePrice);
-ui.lidQty.addEventListener('change', () => { const n = lidCount(ui.lidQty.value); ui.lidQty.value = n || ''; updatePrice(); });
+// تنبيه بالأحمر إذا الكمية مو من مضاعفات الألف
+function checkLidQty() {
+  const msg = state.lid === 'none' ? '' : lidQtyError(ui.lidQty.value);
+  ui.errLidQty.textContent = msg;
+  ui.errLidQty.hidden = !msg;
+  ui.lidQty.setAttribute('aria-invalid', String(!!msg));
+  return !msg;
+}
+ui.lidQty.addEventListener('input', checkLidQty);
+function lidQtyBlocked() {
+  if (checkLidQty()) return false;
+  ui.lidQty.focus({ preventScroll: true });
+  ui.lidQty.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  toast(ui.errLidQty.textContent);
+  return true;
+}
 function lidQtyText() {
   if (state.lid === 'none') return 'بدون';
   const n = lidCount(ui.lidQty.value);
@@ -161,6 +177,7 @@ let sending = false;
 async function submitOrder(channel) {
   if (sending) return;
   if (!validate()) return;
+  if (lidQtyBlocked()) return;
   const token = document.querySelector('[name="cf-turnstile-response"]')?.value;
   if (!token) {
     $('turnstile').scrollIntoView({ block: 'center', behavior: 'smooth' });

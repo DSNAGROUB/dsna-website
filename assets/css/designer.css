@@ -292,3 +292,7 @@
 .qty-label small { font-weight: 500; color: var(--muted, #6b7280); }
 .lid-qty-wrap { margin-top: 12px; }
 .lid-qty-wrap[hidden] { display: none; }
+
+.lid-err { display: block; margin-top: 6px; font-weight: 700; }
+.lid-err[hidden] { display: none; }
+#lidQty[aria-invalid="true"] { border-color: #c62f3a; background: #fff5f5; }

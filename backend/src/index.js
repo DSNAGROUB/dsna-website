@@ -108,13 +108,14 @@ async function createOrder(request, env, ctx) {
   const qtyRaw = parseInt(digits(String(form.get('qty') || '')), 10);
   const qty = Number.isFinite(qtyRaw) && qtyRaw > 0 && qtyRaw <= 10_000_000 ? qtyRaw : null;
   const lidRaw = parseInt(digits(String(form.get('lid_qty') || '')), 10);
-  // الأغطية بالألف فقط: نقرّب لأعلى
-  const lidQty = lid !== 'none' && Number.isFinite(lidRaw) && lidRaw > 0 && lidRaw <= 10_000_000 ? Math.ceil(lidRaw / 1000) * 1000 : null;
+  // الأغطية بالألف فقط (1000، 2000، ...)
+  const lidQty = lid !== 'none' && Number.isFinite(lidRaw) && lidRaw > 0 ? lidRaw : null;
 
   const errors = {};
   if (name.length < 2) errors.name = 'required';
   if (!phone) errors.phone = 'invalid';
   if (city.length < 2) errors.city = 'required';
+  if (lidQty !== null && (lidQty < 1000 || lidQty % 1000 || lidQty > 10_000_000)) errors.lid_qty = 'invalid';
   if (!TYPES.includes(type) || !SIZES.includes(size) || !LIDS.includes(lid) || !MODES.includes(mode) || !/^#[0-9a-f]{6}$/.test(color)) {
     errors.spec = 'invalid';
   }
