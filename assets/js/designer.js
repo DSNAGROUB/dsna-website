@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
+import { estimate, estimateText, renderPriceBox } from './pricing.js?v=1';
 
 // ---------- الإعدادات (عدّلها من هنا) ----------
 const WA_NUMBER = '966590180000';
@@ -16,7 +17,7 @@ const MAX_TEXTURE_SRC = 2048;    // نصغّر الصور الكبيرة لهذ�
 const SIZES = {
   4: { top: 62, bottom: 46, h: 62 },
   6: { top: 72, bottom: 52, h: 78 },
-  8: { top: 80, bottom: 56, h: 92 },
+  9: { top: 80, bottom: 56, h: 95 },
   10: { top: 90, bottom: 60, h: 96 },
   12: { top: 90, bottom: 60, h: 110 },
   16: { top: 90, bottom: 60, h: 136 },
@@ -722,9 +723,11 @@ function specs() {
       ? (state.pdfFile ? LABELS.mode.file : 'ملف PDF (لم يُرفع بعد)')
       : (state.image ? LABELS.mode[state.mode] : 'بدون تصميم بعد')],
     ['الكمية', qty > 0 ? `${qty.toLocaleString('en-US')} كوب` : 'غير محددة'],
+    ['السعر التقديري', estimateText(estimate(state.type, state.size, qty))],
   ];
 }
 function updateSummary() {
+  renderPriceBox($('priceBox'), estimate(state.type, state.size, ui.qty.value), state.size);
   ui.summary.innerHTML = '';
   for (const [k, v] of specs()) {
     const dt = document.createElement('dt'); dt.textContent = k;

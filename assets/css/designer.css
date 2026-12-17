@@ -271,3 +271,16 @@
 /* أنواع الغطاء (5 خيارات) */
 .lid-chips { grid-template-columns: repeat(5, 1fr); }
 @media (max-width: 480px) { .lid-chips { grid-template-columns: repeat(3, 1fr); } }
+
+/* صندوق السعر التقديري */
+.price-box { margin-top: 12px; border-radius: 14px; font-size: .92rem; }
+.price-box[data-status="ok"] { background: #f2f4ff; border: 1px solid #d9def7; padding: 14px 16px; }
+.price-box .pb-head { font-weight: 800; color: var(--navy, #2E3192); margin-bottom: 8px; }
+.price-box .pb-head small { font-weight: 500; color: var(--muted, #6b7280); }
+.price-box .pb-row { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px dashed #d9def7; }
+.price-box .pb-row b { direction: ltr; unicode-bidi: plaintext; white-space: nowrap; }
+.price-box .pb-total { border-bottom: 0; padding-top: 9px; font-size: 1.05rem; color: var(--navy, #2E3192); }
+.price-box .pb-total b { font-size: 1.15rem; }
+.price-box .pb-note { margin: 8px 0 0; font-size: .8rem; color: var(--muted, #6b7280); line-height: 1.7; }
+.price-box .pb-hint { margin: 0; color: var(--muted, #6b7280); font-size: .86rem; }
+.price-box .pb-warn { margin: 0; padding: 8px 12px; border-radius: 10px; background: #fff7e0; color: #8a5a00; font-size: .86rem; }

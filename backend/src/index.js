@@ -5,7 +5,7 @@ import { sendPush } from './webpush.js';
 import { verifyAccess } from './access.js';
 
 const TYPES = ['single', 'double', 'ripple'];
-const SIZES = [4, 6, 8, 10, 12, 16, 20, 24];
+const SIZES = [4, 6, 9, 10, 12, 16, 20, 24];
 const LIDS = ['black', 'white', 'clear', 'premium', 'none'];
 const MODES = ['front', 'both', 'wrap', 'file'];
 const STATUSES = ['new', 'contacted', 'production', 'done', 'cancelled'];

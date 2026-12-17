@@ -4,6 +4,7 @@
 const ORDER_API = 'https://api.dsna.net/orders';
 const WA_NUMBER = '966590180000';
 const MAX_FILE_MB = 15;
+import { estimate, estimateText, renderPriceBox, MIN_QTY } from './pricing.js?v=1';
 
 const LABELS = {
   type: { single: 'جدار واحد', double: 'جدار مزدوج', ripple: 'جدار مموّج' },
@@ -41,6 +42,7 @@ document.querySelectorAll('[data-group]').forEach(groupEl => {
     if (!btn) return;
     state[group] = group === 'size' ? Number(btn.dataset.value) : btn.dataset.value;
     groupEl.querySelectorAll('[data-value]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    updatePrice();
   });
 });
 // من صفحة المنتجات: quote.html?type=ripple&size=16
@@ -53,6 +55,13 @@ document.querySelectorAll('[data-group]').forEach(groupEl => {
   if (q.get('type')) pick('type', q.get('type'));
   if (q.get('size')) pick('size', q.get('size'));
 }
+
+// ---------- السعر التقديري ----------
+function updatePrice() {
+  renderPriceBox($('priceBox'), estimate(state.type, state.size, ui.qty.value), state.size);
+}
+ui.qty.addEventListener('input', updatePrice);
+updatePrice();
 
 // ---------- ملف PDF ----------
 function pdfError(msg) { ui.error.textContent = msg; ui.error.hidden = !msg; }
@@ -102,7 +111,7 @@ function setErr(input, errEl, bad) {
 function validate() {
   const qty = parseInt(ui.qty.value, 10);
   const checks = [
-    [ui.qty, ui.errQty, !(qty > 0)],
+    [ui.qty, ui.errQty, !(qty >= MIN_QTY)],
     [ui.name_, ui.errName, ui.name_.value.trim().length < 2],
     [ui.phone, ui.errPhone, !validPhone(ui.phone.value)],
     [ui.city, ui.errCity, ui.city.value.trim().length < 2],
@@ -127,6 +136,7 @@ function specs() {
     ['المقاس', `${state.size} أونصة`],
     ['الغطاء', LABELS.lid[state.lid]],
     ['الكمية', `${qty.toLocaleString('en-US')} كوب`],
+    ['السعر التقديري', estimateText(estimate(state.type, state.size, qty))],
     ['التصميم', state.pdfFile ? 'ملف PDF مرفق' : 'بدون ملف (يحتاج تصميم)'],
   ];
 }
