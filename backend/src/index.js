@@ -103,6 +103,7 @@ async function createOrder(request, env, ctx) {
   const lid = String(form.get('lid'));
   const mode = String(form.get('mode'));
   const color = String(form.get('color')).toLowerCase();
+  const channel = form.get('channel') === 'whatsapp' ? 'whatsapp' : 'site';
   const qtyRaw = parseInt(digits(String(form.get('qty') || '')), 10);
   const qty = Number.isFinite(qtyRaw) && qtyRaw > 0 && qtyRaw <= 10_000_000 ? qtyRaw : null;
 
@@ -133,9 +134,9 @@ async function createOrder(request, env, ctx) {
   }
 
   const row = await env.DB.prepare(
-    `INSERT INTO orders (name, phone, city, notes, cup_type, size_oz, color, lid, print_mode, qty, logo_name)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-  ).bind(name, phone, city, notes, type, size, color, lid, mode, qty, logoName).first();
+    `INSERT INTO orders (name, phone, city, notes, cup_type, size_oz, color, lid, print_mode, qty, logo_name, channel)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+  ).bind(name, phone, city, notes, type, size, color, lid, mode, qty, logoName, channel).first();
   const id = row.id;
 
   const keys = {};
@@ -155,7 +156,7 @@ async function createOrder(request, env, ctx) {
   const no = orderNo(id);
   const qtyText = qty ? ` • ${qty.toLocaleString('en-US')} كوب` : '';
   ctx.waitUntil(notifyAdmins(env, {
-    title: `طلب جديد #${no}`,
+    title: channel === 'whatsapp' ? `طلب جديد #${no} (واتساب)` : `طلب جديد #${no}`,
     body: `${name} • ${city}\n${TYPE_AR[type]} • ${size} أونصة${qtyText}`,
     url: `/#/order/${id}`,
     tag: `order-${id}`,
@@ -189,7 +190,7 @@ function publicOrder(o) {
     type: o.cup_type, size: o.size_oz, color: o.color, lid: o.lid, mode: o.print_mode, qty: o.qty,
     preview: o.preview_key ? `/api/files/${o.preview_key}` : null,
     logo: o.logo_key ? `/api/files/${o.logo_key}` : null,
-    logo_name: o.logo_name, admin_note: o.admin_note,
+    logo_name: o.logo_name, admin_note: o.admin_note, channel: o.channel || 'site',
   };
 }
 

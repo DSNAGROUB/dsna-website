@@ -130,3 +130,4 @@ textarea {
   .order { grid-template-columns: 1.1fr 1fr; align-items: start; }
   .order > .full { grid-column: 1 / -1; }
 }
+.chip.wa { background: #dcf8e6; color: #128c4b; margin-inline-start: 8px; font-size: .72rem; vertical-align: 2px; }

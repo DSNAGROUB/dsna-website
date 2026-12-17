@@ -636,26 +636,10 @@ function snapshotCanvas() {
   return c;
 }
 
-function dataURLtoBlob(dataURL) {
-  const [head, b64] = dataURL.split(',');
-  const mime = head.match(/:(.*?);/)[1];
-  const bin = atob(b64);
-  const arr = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-  return new Blob([arr], { type: mime });
-}
-
 function downloadDataURL(dataURL, name) {
   const a = document.createElement('a');
   a.href = dataURL; a.download = name;
   document.body.append(a); a.click(); a.remove();
-}
-
-function waMessage() {
-  const lines = ['السلام عليكم، صممت كوبي في موقع دسنا وأبغى عرض سعر:'];
-  for (const [k, v] of specs()) lines.push(`• ${k}: ${v}`);
-  lines.push('', 'مرفق صورة المعاينة' + (state.imageFile ? ' وملف التصميم.' : '.'));
-  return lines.join('\n');
 }
 
 let toastTimer;
@@ -673,38 +657,14 @@ ui.download.addEventListener('click', () => {
   toast('تم تحميل صورة المعاينة');
 });
 
-ui.send.addEventListener('click', async () => {
-  const dataURL = snapshotCanvas().toDataURL('image/png');
-  const text = waMessage();
-  const isTouch = window.matchMedia('(pointer: coarse)').matches;
-
-  // في الجوال: نشارك الصورة والرسالة مباشرة (يختار العميل واتساب)
-  if (isTouch && navigator.canShare) {
-    const files = [new File([dataURLtoBlob(dataURL)], FILE_NAME, { type: 'image/png' })];
-    if (state.imageFile && navigator.canShare({ files: [...files, state.imageFile] })) files.push(state.imageFile);
-    if (navigator.canShare({ files })) {
-      try {
-        await navigator.share({ files, text });
-        return;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-        // أي خطأ آخر: نكمل بالطريقة العادية
-      }
-    }
-  }
-
-  // في الكمبيوتر: نحمّل الصورة ونفتح واتساب برسالة جاهزة
-  downloadDataURL(dataURL, FILE_NAME);
-  window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
-  toast('حمّلنا لك صورة المعاينة، أرفقها في محادثة واتساب', 7000);
-});
-
-// ---------- إرسال الطلب للموقع ----------
+// ---------- إرسال الطلب (من الموقع أو عبر واتساب) ----------
+// الزرّين يسجلون الطلب في النظام أولًا؛ زر واتساب بعدها يفتح محادثة دسنا برقم الطلب
 const ORDER_API = 'https://api.dsna.net/orders';
 const form = {
   name: $('cName'), phone: $('cPhone'), city: $('cCity'), notes: $('cNotes'),
   errName: $('errName'), errPhone: $('errPhone'), errCity: $('errCity'),
   btn: $('btnOrder'), done: $('orderDone'), no: $('orderNo'), again: $('btnNewOrder'),
+  doneText: $('orderDoneText'), doneWa: $('btnDoneWa'),
   actions: document.querySelector('.panel-actions'), step: $('contactStep'),
 };
 
@@ -729,7 +689,11 @@ function validateContact() {
     setFieldError(form.phone, form.errPhone, !validPhone(form.phone.value)) && form.phone,
     setFieldError(form.city, form.errCity, form.city.value.trim().length < 2) && form.city,
   ].filter(Boolean);
-  if (bad.length) { bad[0].focus(); bad[0].scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  if (bad.length) {
+    bad[0].focus();
+    bad[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
+    toast('كمّل بياناتك للتواصل أولًا');
+  }
   return bad.length === 0;
 }
 [[form.name, form.errName], [form.phone, form.errPhone], [form.city, form.errCity]].forEach(([inp, err]) =>
@@ -737,13 +701,38 @@ function validateContact() {
 
 const canvasToBlob = (c) => new Promise(r => c.toBlob(r, 'image/png'));
 
-form.btn.addEventListener('click', async () => {
+function waMessage(orderNo) {
+  const lines = [`السلام عليكم، أرسلت طلب من موقع دسنا رقمه ${orderNo}`];
+  for (const [k, v] of specs()) lines.push(`• ${k}: ${v}`);
+  lines.push(`• الاسم: ${form.name.value.trim()}`, `• المدينة: ${form.city.value.trim()}`);
+  lines.push('', 'التصميم وصلكم مع الطلب في النظام.');
+  return lines.join('\n');
+}
+
+let sending = false;
+async function submitOrder(channel) {
+  if (sending) return;
   if (!validateContact()) return;
   const token = document.querySelector('[name="cf-turnstile-response"]')?.value;
-  if (!token) { toast('انتظر ثواني حتى يكتمل التحقق أسفل النموذج، ثم أرسل'); return; }
+  if (!token) {
+    $('turnstile').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    toast('علّم خانة «التحقق من أنك إنسان» ثم اضغط الإرسال');
+    return;
+  }
 
-  form.btn.disabled = true; form.btn.classList.add('loading');
-  form.btn.querySelector('span').textContent = 'جاري الإرسال';
+  // نفتح نافذة واتساب الحين (أثناء الضغطة) عشان المتصفح ما يحجبها، ونوجهها بعد ما يتسجل الطلب
+  let waWin = null;
+  if (channel === 'whatsapp') {
+    try { waWin = window.open('', '_blank'); } catch { waWin = null; }
+  }
+
+  const btn = channel === 'whatsapp' ? ui.send : form.btn;
+  const label = btn.querySelector('span');
+  const oldLabel = label.textContent;
+  sending = true;
+  form.btn.disabled = true; ui.send.disabled = true;
+  btn.classList.add('loading');
+  label.textContent = 'جاري تسجيل الطلب';
   try {
     const fd = new FormData();
     fd.append('name', form.name.value.trim());
@@ -756,6 +745,7 @@ form.btn.addEventListener('click', async () => {
     fd.append('lid', state.lid);
     fd.append('mode', state.mode);
     fd.append('qty', ui.qty.value);
+    fd.append('channel', channel);
     fd.append('cf-turnstile-response', token);
     fd.append('preview', await canvasToBlob(snapshotCanvas()), FILE_NAME);
     if (state.imageFile) fd.append('logo', state.imageFile, state.imageFile.name);
@@ -764,30 +754,50 @@ form.btn.addEventListener('click', async () => {
     const out = await res.json().catch(() => ({}));
     if (!res.ok || !out.ok) {
       const msg = {
-        captcha: 'انتهت صلاحية التحقق، حاول الإرسال مرة ثانية',
+        captcha: 'انتهت صلاحية التحقق، علّم الخانة مرة ثانية ثم أرسل',
         validation: 'تأكد من بياناتك (الاسم والجوال والمدينة)',
         too_large: 'ملف الشعار كبير جدًا',
         bad_logo: 'صيغة ملف الشعار غير مدعومة',
-      }[out.error] || 'صار خطأ أثناء الإرسال. جرّب مرة ثانية أو أرسل التصميم على واتساب';
+      }[out.error] || 'صار خطأ أثناء الإرسال. جرّب مرة ثانية';
       throw new Error(msg);
     }
-    form.no.textContent = `#${out.order}`;
+
+    const no = `#${out.order}`;
+    form.no.textContent = no;
     form.actions.hidden = true;
     form.step.hidden = true;
     form.done.hidden = false;
+    if (channel === 'whatsapp') {
+      const url = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(waMessage(no))}`;
+      form.doneText.textContent = 'تم تسجيل طلبك بالتصميم. كمّل المحادثة معنا على واتساب، ورقم طلبك مكتوب في الرسالة.';
+      form.doneWa.href = url;
+      form.doneWa.hidden = false;
+      if (waWin && !waWin.closed) waWin.location.href = url;
+      else toast('اضغط «كمّل على واتساب» لفتح المحادثة', 7000);
+    } else {
+      form.doneText.textContent = 'شكرًا لك! فريق مصنع دسنا بيتواصل معك على واتساب قريبًا لتأكيد التفاصيل والسعر.';
+      form.doneWa.hidden = true;
+    }
     form.done.focus();
     form.done.scrollIntoView({ block: 'center', behavior: 'smooth' });
   } catch (err) {
+    if (waWin && !waWin.closed) waWin.close();
     toast(err.message && !/fetch|network/i.test(err.message) ? err.message : 'تعذر الاتصال. تأكد من الإنترنت وحاول مرة ثانية', 6000);
     window.turnstile?.reset();
   } finally {
-    form.btn.disabled = false; form.btn.classList.remove('loading');
-    form.btn.querySelector('span').textContent = 'أرسل الطلب';
+    sending = false;
+    form.btn.disabled = false; ui.send.disabled = false;
+    btn.classList.remove('loading');
+    label.textContent = oldLabel;
   }
-});
+}
+
+form.btn.addEventListener('click', () => submitOrder('site'));
+ui.send.addEventListener('click', () => submitOrder('whatsapp'));
 
 form.again.addEventListener('click', () => {
   form.done.hidden = true; form.actions.hidden = false; form.step.hidden = false;
+  form.doneWa.hidden = true;
   form.notes.value = '';
   window.turnstile?.reset();
   window.scrollTo({ top: 0, behavior: 'smooth' });

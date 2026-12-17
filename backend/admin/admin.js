@@ -91,7 +91,7 @@ function renderList() {
         ? el('img', { class: 'thumb', src: o.preview, alt: '', loading: 'lazy', width: 64, height: 64 })
         : el('div', { class: 'thumb none', text: 'بدون تصميم' }),
       el('div', {},
-        el('div', { class: 't' }, el('span', { class: 'no', text: `#${o.no}` }), o.name),
+        el('div', { class: 't' }, el('span', { class: 'no', text: `#${o.no}` }), o.name, o.channel === 'whatsapp' ? el('span', { class: 'chip wa', text: 'واتساب' }) : null),
         el('div', { class: 's', text: `${o.city} • ${LABELS.type[o.type]} • ${o.size} أونصة${o.qty ? ' • ' + fmtNum(o.qty) + ' كوب' : ''}` }),
       ),
       el('div', { class: 'side' },
@@ -155,7 +155,7 @@ function renderOrder(o) {
 
   box.replaceChildren(
     el('div', { class: 'card full order-head' },
-      el('div', {}, el('h1', {}, 'طلب ', el('span', { text: `#${o.no}` })), el('time', { datetime: o.created_at, text: fmtDate(o.created_at) })),
+      el('div', {}, el('h1', {}, 'طلب ', el('span', { text: `#${o.no}` })), el('time', { datetime: o.created_at, text: fmtDate(o.created_at) + (o.channel === 'whatsapp' ? ' • العميل كمّل عبر واتساب' : ' • من الموقع') })),
       el('span', { class: `chip ${o.status}`, text: LABELS.status[o.status] }),
     ),
     el('div', { class: 'card' },

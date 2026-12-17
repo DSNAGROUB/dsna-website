@@ -241,3 +241,7 @@
   .viewer-hint { font-size: .75rem; }
   .viewer-hint .hint-desktop { display: none; }
 }
+.order-done-actions { display: grid; gap: 10px; max-width: 320px; margin: 0 auto; }
+.order-done-actions .btn-wa[hidden] { display: none; }
+.panel-actions[hidden], .step[hidden] { display: none; }
+.order-done h3 span { direction: ltr; unicode-bidi: isolate; display: inline-block; }
