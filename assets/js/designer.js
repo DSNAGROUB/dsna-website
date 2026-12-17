@@ -698,6 +698,100 @@ ui.send.addEventListener('click', async () => {
   toast('حمّلنا لك صورة المعاينة، أرفقها في محادثة واتساب', 7000);
 });
 
+// ---------- إرسال الطلب للموقع ----------
+const ORDER_API = 'https://api.dsna.net/orders';
+const form = {
+  name: $('cName'), phone: $('cPhone'), city: $('cCity'), notes: $('cNotes'),
+  errName: $('errName'), errPhone: $('errPhone'), errCity: $('errCity'),
+  btn: $('btnOrder'), done: $('orderDone'), no: $('orderNo'), again: $('btnNewOrder'),
+  actions: document.querySelector('.panel-actions'), step: $('contactStep'),
+};
+
+const toLatinDigits = (s) => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+function validPhone(raw) {
+  let p = toLatinDigits(raw).replace(/[^\d+]/g, '');
+  if (p.startsWith('+')) p = p.slice(1); else if (p.startsWith('00')) p = p.slice(2);
+  else if (/^05\d{8}$/.test(p)) p = '966' + p.slice(1);
+  else if (/^5\d{8}$/.test(p)) p = '966' + p;
+  if (!/^\d{8,15}$/.test(p)) return false;
+  return !p.startsWith('966') || /^9665\d{8}$/.test(p);
+}
+
+function setFieldError(input, errEl, bad) {
+  input.setAttribute('aria-invalid', String(bad));
+  errEl.hidden = !bad;
+  return bad;
+}
+function validateContact() {
+  const bad = [
+    setFieldError(form.name, form.errName, form.name.value.trim().length < 2) && form.name,
+    setFieldError(form.phone, form.errPhone, !validPhone(form.phone.value)) && form.phone,
+    setFieldError(form.city, form.errCity, form.city.value.trim().length < 2) && form.city,
+  ].filter(Boolean);
+  if (bad.length) { bad[0].focus(); bad[0].scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  return bad.length === 0;
+}
+[[form.name, form.errName], [form.phone, form.errPhone], [form.city, form.errCity]].forEach(([inp, err]) =>
+  inp.addEventListener('input', () => { if (inp.getAttribute('aria-invalid') === 'true') setFieldError(inp, err, false); }));
+
+const canvasToBlob = (c) => new Promise(r => c.toBlob(r, 'image/png'));
+
+form.btn.addEventListener('click', async () => {
+  if (!validateContact()) return;
+  const token = document.querySelector('[name="cf-turnstile-response"]')?.value;
+  if (!token) { toast('انتظر ثواني حتى يكتمل التحقق أسفل النموذج، ثم أرسل'); return; }
+
+  form.btn.disabled = true; form.btn.classList.add('loading');
+  form.btn.querySelector('span').textContent = 'جاري الإرسال';
+  try {
+    const fd = new FormData();
+    fd.append('name', form.name.value.trim());
+    fd.append('phone', form.phone.value.trim());
+    fd.append('city', form.city.value.trim());
+    fd.append('notes', form.notes.value.trim());
+    fd.append('type', state.type);
+    fd.append('size', String(state.size));
+    fd.append('color', state.color);
+    fd.append('lid', state.lid);
+    fd.append('mode', state.mode);
+    fd.append('qty', ui.qty.value);
+    fd.append('cf-turnstile-response', token);
+    fd.append('preview', await canvasToBlob(snapshotCanvas()), FILE_NAME);
+    if (state.imageFile) fd.append('logo', state.imageFile, state.imageFile.name);
+
+    const res = await fetch(ORDER_API, { method: 'POST', body: fd });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out.ok) {
+      const msg = {
+        captcha: 'انتهت صلاحية التحقق، حاول الإرسال مرة ثانية',
+        validation: 'تأكد من بياناتك (الاسم والجوال والمدينة)',
+        too_large: 'ملف الشعار كبير جدًا',
+        bad_logo: 'صيغة ملف الشعار غير مدعومة',
+      }[out.error] || 'صار خطأ أثناء الإرسال. جرّب مرة ثانية أو أرسل التصميم على واتساب';
+      throw new Error(msg);
+    }
+    form.no.textContent = `#${out.order}`;
+    form.actions.hidden = true;
+    form.step.hidden = true;
+    form.done.hidden = false;
+    form.done.focus();
+    form.done.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  } catch (err) {
+    toast(err.message && !/fetch|network/i.test(err.message) ? err.message : 'تعذر الاتصال. تأكد من الإنترنت وحاول مرة ثانية', 6000);
+    window.turnstile?.reset();
+  } finally {
+    form.btn.disabled = false; form.btn.classList.remove('loading');
+    form.btn.querySelector('span').textContent = 'أرسل الطلب';
+  }
+});
+
+form.again.addEventListener('click', () => {
+  form.done.hidden = true; form.actions.hidden = false; form.step.hidden = false;
+  form.notes.value = '';
+  window.turnstile?.reset();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
 // ---------- أدوات العارض ----------
 ui.btnRotate.addEventListener('click', () => {
   state.autoRotate = !state.autoRotate;

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>طلبات دسنا</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#2E3192">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="طلبات دسنا">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css?v=1">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#/">
+      <img src="icons/dsna-mark.svg" alt="" width="40" height="28">
+      <span><b>طلبات دسنا</b><small id="me"></small></span>
+    </a>
+    <button class="icon-btn" id="btnRefresh" type="button" title="تحديث" aria-label="تحديث">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
+    </button>
+  </header>
+
+  <section class="push-card" id="pushCard" hidden>
+    <div>
+      <b id="pushTitle">فعّل الإشعارات</b>
+      <p id="pushText">عشان يوصلك تنبيه على هذا الجهاز أول ما يدخل طلب جديد.</p>
+    </div>
+    <button class="btn" id="btnPush" type="button">تفعيل</button>
+  </section>
+
+  <main id="app">
+    <!-- قائمة الطلبات -->
+    <section id="viewList">
+      <nav class="tabs" id="tabs" aria-label="تصفية حسب الحالة"></nav>
+      <p class="empty" id="empty" hidden>لا توجد طلبات هنا حاليًا.</p>
+      <ul class="orders" id="orders"></ul>
+    </section>
+
+    <!-- تفاصيل الطلب -->
+    <section id="viewOrder" hidden>
+      <a class="back" href="#/">→ رجوع للطلبات</a>
+      <div class="order" id="order"></div>
+    </section>
+  </main>
+
+  <div class="settings">
+    <button class="link-btn" id="btnTestPush" type="button" hidden>إرسال إشعار تجريبي</button>
+    <a class="link-btn" href="/cdn-cgi/access/logout">تسجيل الخروج</a>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="admin.js?v=1"></script>
+</body>
+</html>

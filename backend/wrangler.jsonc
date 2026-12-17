@@ -1,0 +1,48 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dsna-orders",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "account_id": "12f154cf0aaf57e1495098d26ec4f628",
+
+  // نطاقان: عام للطلبات، ومحمي للوحة المشرف
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "api.dsna.net", "custom_domain": true },
+    { "pattern": "admin.dsna.net", "custom_domain": true }
+  ],
+
+  // ملفات لوحة المشرف (تمر على السيرفر أولًا للتحقق من الدخول)
+  "assets": {
+    "directory": "./admin",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dsna-orders",
+      "database_id": "5810cc5b-48eb-4f8d-a75f-3fefef2a2f80",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [
+    { "binding": "FILES", "id": "96caf462083c4878b50a7a4fa06ebc91" }
+  ],
+
+  "vars": {
+    "API_HOST": "api.dsna.net",
+    "ADMIN_HOST": "admin.dsna.net",
+    "ALLOWED_ORIGINS": "https://dsna.net,https://www.dsna.net,http://localhost:8800",
+    "VAPID_PUBLIC": "BAxbD9bk6OiRwh_BFpgVeREUy2ZYltJFIy_TDjun8IgEtOjIIfGn4dZhco3c3U5HMI4M6LCO4dF5ky4XncfWZug",
+    "VAPID_SUBJECT": "https://dsna.net",
+    // تُضبط بعد إعداد Cloudflare Access
+    "ACCESS_TEAM": "",
+    "ACCESS_AUD": ""
+  },
+  // الأسرار (لا تُكتب هنا): VAPID_PRIVATE_JWK, TURNSTILE_SECRET
+
+  "observability": { "enabled": true }
+}

@@ -179,8 +179,43 @@
 .summary dd { margin: 0; font-weight: 700; color: var(--ink); }
 
 .panel-actions { display: grid; gap: 10px; margin-top: 14px; }
-.panel-actions .btn-wa { font-size: 1.05rem; padding: 14px 20px; }
+.panel-actions .btn-primary { font-size: 1.1rem; padding: 15px 20px; }
+.panel-actions .btn-primary svg { width: 20px; height: 20px; flex: none; }
+.panel-actions .btn-wa { font-size: 1rem; padding: 12px 20px; }
+.btn-wa--soft { background: #fff; color: #128c4b; border: 2px solid #25D366; box-shadow: none; }
+.btn-wa--soft:hover { background: #25D366; color: #fff; }
 .btn[disabled] { opacity: .6; pointer-events: none; }
+.btn.loading span::after { content: '…'; }
+
+/* بيانات التواصل */
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field { display: grid; gap: 6px; font-size: .9rem; font-weight: 700; color: var(--ink); }
+.field i { color: #c62f3a; font-style: normal; }
+.field small { font-weight: 500; color: var(--muted); }
+.field--wide { grid-column: 1 / -1; }
+.field:first-child { grid-column: 1 / -1; }
+.field textarea.input { resize: vertical; min-height: 80px; }
+.field .input[aria-invalid="true"] { border-color: #c62f3a; }
+.field-err { color: #c62f3a !important; font-size: .82rem; }
+.cf-turnstile { margin-top: 14px; min-height: 65px; }
+
+/* بعد الإرسال */
+.order-done {
+  text-align: center; padding: 28px 20px; margin-top: 14px; border-radius: 18px;
+  background: linear-gradient(160deg, #eef7ff, #fff); border: 2px solid rgba(15, 155, 215, .35);
+  animation: done-in .5s var(--ease) both;
+}
+.order-done:focus { outline: none; }
+.order-done h3 { margin: 12px 0 6px; font-size: 1.35rem; color: var(--ink); }
+.order-done h3 span { color: var(--navy); font-family: "Montserrat", "Tajawal", sans-serif; }
+.order-done p { margin: 0 auto 16px; color: var(--muted); max-width: 34ch; line-height: 1.7; }
+.order-done-icon {
+  width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center;
+  background: var(--navy); color: #fff; box-shadow: 0 10px 24px rgba(46, 49, 146, .3);
+}
+.order-done-icon svg { width: 32px; height: 32px; }
+@keyframes done-in { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+@media (max-width: 520px) { .fields { grid-template-columns: 1fr; } }
 
 /* التنبيه */
 .toast {
