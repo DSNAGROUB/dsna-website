@@ -22,6 +22,14 @@ export const PRICES = {
   12: [550, 450, 410, 390, 380, 370],
 };
 export const PRICED_TYPES = ['double'];
+
+// أسعار الأغطية لكل 1000 غطاء حسب المقاس. تُباع بمضاعفات الألف فقط (1000، 2000، ...) والحد الأدنى 1000
+export const LID_PRICES = {
+  9: { white: 90, black: 90, clear: 90, premium: 200 },
+};
+export const LID_PACK = 1000;
+export const LID_NAMES = { white: 'غطاء أبيض', black: 'غطاء أسود', clear: 'غطاء شفاف', premium: 'غطاء فاخر' };
+
 export const VAT = 0.15;     // ضريبة القيمة المضافة
 export const SAMPLE = 100;   // سعر العينة: يُخصم من مبلغ البيع
 export const MIN_QTY = 1;
@@ -29,44 +37,73 @@ export const BIG_QTY = 100000;
 
 const nf = (n, d = 0) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 
-export function estimate(type, size, qty) {
+// عدد الأغطية: نقرّب لأعلى لأقرب ألف، وأقل شي 1000
+export const lidCount = (qty) => Math.max(LID_PACK, Math.ceil(qty / LID_PACK) * LID_PACK);
+
+export function estimate(type, size, qty, lid = 'none') {
   qty = Math.floor(Number(qty) || 0);
   if (qty < 1) return { status: 'empty' };
-  if (!PRICED_TYPES.includes(type)) return { status: 'type' };
-  if (!PRICES[size]) return { status: 'size', size };
-  const i = TIERS.findIndex(([a, b]) => qty >= a && qty <= b);
-  const perK = PRICES[size][i];
-  const subtotal = perK / 1000 * qty;
-  const vat = subtotal * VAT;
-  return { status: 'ok', qty, perK, perCup: perK / 1000, subtotal, vat, total: subtotal + vat, big: qty > BIG_QTY };
+  const out = { qty, cup: null, lid: null, notes: [] };
+
+  if (!PRICED_TYPES.includes(type)) out.notes.push('type');
+  else if (!PRICES[size]) out.notes.push('size');
+  else {
+    const i = TIERS.findIndex(([a, b]) => qty >= a && qty <= b);
+    const perK = PRICES[size][i];
+    out.cup = { perK, perCup: perK / 1000, amount: perK / 1000 * qty };
+  }
+
+  if (lid && lid !== 'none') {
+    const perK = LID_PRICES[size]?.[lid];
+    if (perK) {
+      const count = lidCount(qty);
+      out.lid = { kind: lid, perK, count, amount: perK * count / LID_PACK };
+    } else out.notes.push('lid');
+  }
+
+  if (!out.cup && !out.lid) return { status: out.notes[0] || 'type', size, notes: out.notes };
+  out.subtotal = (out.cup?.amount || 0) + (out.lid?.amount || 0);
+  out.vat = out.subtotal * VAT;
+  out.total = out.subtotal + out.vat;
+  out.status = 'ok';
+  out.big = qty > BIG_QTY;
+  return out;
 }
 
 // نص مختصر للملخص ورسالة واتساب
 export function estimateText(est) {
   if (est.status !== 'ok') return 'يحدده فريق دسنا';
-  return `${nf(est.total, 2)} ريال شامل الضريبة (${nf(est.perCup, 2)} ريال للكوب قبل الضريبة)`;
+  const parts = [];
+  if (est.cup) parts.push(`أكواب ${nf(est.cup.amount, 2)}`);
+  if (est.lid) parts.push(`${nf(est.lid.count)} ${LID_NAMES[est.lid.kind]} ${nf(est.lid.amount, 2)}`);
+  const missing = est.notes.length ? ' + باقي البنود يحددها فريق دسنا' : '';
+  return `${nf(est.total, 2)} ريال شامل الضريبة (${parts.join(' + ')})${missing}`;
 }
+
+const NOTE_TEXT = (n, size) => ({
+  type: 'سعر الأكواب لهذا النوع يرسله لك فريق دسنا (الأسعار المعلنة لأكواب <b>الجدار المزدوج</b>).',
+  size: `سعر أكواب مقاس ${size} أونصة يرسله لك فريق دسنا.`,
+  lid: `سعر الغطاء لمقاس ${size} أونصة يرسله لك فريق دسنا.`,
+}[n]);
 
 // صندوق السعر تحت خانة الكمية
 export function renderPriceBox(box, est, size) {
   const row = (k, v, cls = '') => `<div class="pb-row ${cls}"><span>${k}</span><b>${v}</b></div>`;
   let html;
-  switch (est.status) {
-    case 'empty':
-      html = `<p class="pb-hint">اكتب الكمية ويطلع لك السعر تلقائيًا.</p>`; break;
-    case 'type':
-      html = `<p class="pb-hint">الأسعار المعلنة حاليًا لأكواب <b>الجدار المزدوج</b>. سعر هذا النوع يرسله لك فريق دسنا بعد الطلب.</p>`; break;
-    case 'size':
-      html = `<p class="pb-hint">سعر مقاس ${size} أونصة يرسله لك فريق دسنا بعد الطلب.</p>`; break;
-    default:
-      html = `
-        <div class="pb-head">السعر</div>
-        ${row('سعر الكوب الواحد', `${nf(est.perCup, 2)} ريال`)}
-        ${row('سعر الألف كوب', `${nf(est.perK)} ريال`)}
-        ${row(`${nf(est.qty)} كوب`, `${nf(est.subtotal, 2)} ريال`)}
-        ${row('ضريبة القيمة المضافة 15%', `${nf(est.vat, 2)} ريال`)}
-        ${row('الإجمالي شامل الضريبة', `${nf(est.total, 2)} ريال`, 'pb-total')}
-        <p class="pb-note">العينة ${SAMPLE} ريال وتنخصم من قيمة الطلب.${est.big ? ' للكميات فوق 100 ألف تواصل معنا لسعر خاص.' : ''}</p>`;
+  if (est.status === 'empty') {
+    html = `<p class="pb-hint">اكتب الكمية ويطلع لك السعر تلقائيًا.</p>`;
+  } else if (est.status !== 'ok') {
+    html = (est.notes || [est.status]).map(n => `<p class="pb-hint">${NOTE_TEXT(n, size)}</p>`).join('');
+  } else {
+    const c = est.cup, l = est.lid;
+    html = `<div class="pb-head">السعر</div>`
+      + (c ? row('سعر الكوب الواحد', `${nf(c.perCup, 2)} ريال`)
+           + row(`${nf(est.qty)} كوب (${nf(c.perK)} ريال للألف)`, `${nf(c.amount, 2)} ريال`) : '')
+      + (l ? row(`${nf(l.count)} ${LID_NAMES[l.kind]} (${nf(l.perK)} ريال للألف)`, `${nf(l.amount, 2)} ريال`) : '')
+      + row('ضريبة القيمة المضافة 15%', `${nf(est.vat, 2)} ريال`)
+      + row('الإجمالي شامل الضريبة', `${nf(est.total, 2)} ريال`, 'pb-total')
+      + (est.notes.length ? est.notes.map(n => `<p class="pb-hint pb-missing">${NOTE_TEXT(n, size)}</p>`).join('') : '')
+      + `<p class="pb-note">${l ? 'الأغطية تُباع بالألف (1000، 2000، ...) والحد الأدنى 1000 غطاء. ' : ''}العينة ${SAMPLE} ريال وتنخصم من قيمة الطلب.${est.big ? ' للكميات فوق 100 ألف تواصل معنا لسعر خاص.' : ''}</p>`;
   }
   box.innerHTML = html;
   box.dataset.status = est.status;

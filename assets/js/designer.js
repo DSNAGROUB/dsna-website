@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
-import { estimate, estimateText, renderPriceBox } from './pricing.js?v=2';
+import { estimate, estimateText, renderPriceBox } from './pricing.js?v=3';
 
 // ---------- الإعدادات (عدّلها من هنا) ----------
 const WA_NUMBER = '966590180000';
@@ -16,13 +16,9 @@ const MAX_TEXTURE_SRC = 2048;    // نصغّر الصور الكبيرة لهذ�
 // أبعاد تقريبية بالمليمتر: قطر الفتحة، قطر القاعدة، الارتفاع
 const SIZES = {
   4: { top: 62, bottom: 46, h: 62 },
-  6: { top: 72, bottom: 52, h: 78 },
+  7: { top: 76, bottom: 54, h: 86 },
   9: { top: 80, bottom: 56, h: 95 },
-  10: { top: 90, bottom: 60, h: 96 },
   12: { top: 90, bottom: 60, h: 110 },
-  16: { top: 90, bottom: 60, h: 136 },
-  20: { top: 90, bottom: 62, h: 158 },
-  24: { top: 90, bottom: 62, h: 176 },
 };
 const LABELS = {
   type: { single: 'جدار واحد', double: 'جدار مزدوج', ripple: 'جدار مموّج' },
@@ -723,11 +719,11 @@ function specs() {
       ? (state.pdfFile ? LABELS.mode.file : 'ملف PDF (لم يُرفع بعد)')
       : (state.image ? LABELS.mode[state.mode] : 'بدون تصميم بعد')],
     ['الكمية', qty > 0 ? `${qty.toLocaleString('en-US')} كوب` : 'غير محددة'],
-    ['السعر التقديري', estimateText(estimate(state.type, state.size, qty))],
+    ['السعر التقديري', estimateText(estimate(state.type, state.size, qty, state.lid))],
   ];
 }
 function updateSummary() {
-  renderPriceBox($('priceBox'), estimate(state.type, state.size, ui.qty.value), state.size);
+  renderPriceBox($('priceBox'), estimate(state.type, state.size, ui.qty.value, state.lid), state.size);
   ui.summary.innerHTML = '';
   for (const [k, v] of specs()) {
     const dt = document.createElement('dt'); dt.textContent = k;
@@ -973,7 +969,7 @@ ui.btnRotate.addEventListener('click', () => {
 ui.btnReset.addEventListener('click', resetView);
 
 // ---------- التشغيل ----------
-// نقرأ الاختيارات من الرابط (مثل design.html?type=ripple&size=16) القادمة من صفحة المنتجات
+// نقرأ الاختيارات من الرابط (مثل design.html?type=ripple&size=12) القادمة من صفحة المنتجات
 function applyUrlParams() {
   const q = new URLSearchParams(location.search);
   const type = q.get('type');

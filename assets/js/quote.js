@@ -4,7 +4,7 @@
 const ORDER_API = 'https://api.dsna.net/orders';
 const WA_NUMBER = '966590180000';
 const MAX_FILE_MB = 15;
-import { estimate, estimateText, renderPriceBox, MIN_QTY } from './pricing.js?v=2';
+import { estimate, estimateText, renderPriceBox, MIN_QTY } from './pricing.js?v=3';
 
 const LABELS = {
   type: { single: 'جدار واحد', double: 'جدار مزدوج', ripple: 'جدار مموّج' },
@@ -45,7 +45,7 @@ document.querySelectorAll('[data-group]').forEach(groupEl => {
     updatePrice();
   });
 });
-// من صفحة المنتجات: quote.html?type=ripple&size=16
+// من صفحة المنتجات: quote.html?type=ripple&size=12
 {
   const q = new URLSearchParams(location.search);
   const pick = (group, v) => {
@@ -58,7 +58,7 @@ document.querySelectorAll('[data-group]').forEach(groupEl => {
 
 // ---------- السعر التقديري ----------
 function updatePrice() {
-  renderPriceBox($('priceBox'), estimate(state.type, state.size, ui.qty.value), state.size);
+  renderPriceBox($('priceBox'), estimate(state.type, state.size, ui.qty.value, state.lid), state.size);
 }
 ui.qty.addEventListener('input', updatePrice);
 updatePrice();
@@ -136,7 +136,7 @@ function specs() {
     ['المقاس', `${state.size} أونصة`],
     ['الغطاء', LABELS.lid[state.lid]],
     ['الكمية', `${qty.toLocaleString('en-US')} كوب`],
-    ['السعر التقديري', estimateText(estimate(state.type, state.size, qty))],
+    ['السعر التقديري', estimateText(estimate(state.type, state.size, qty, state.lid))],
     ['التصميم', state.pdfFile ? 'ملف PDF مرفق' : 'بدون ملف (يحتاج تصميم)'],
   ];
 }

@@ -123,16 +123,31 @@ function updateBadge() {
 // ---------- السعر التقديري (نفس جدول الموقع: assets/js/pricing.js) ----------
 const PRICE_TIERS = [[1, 2999], [3000, 5999], [6000, 10999], [11000, 20999], [21000, 50999], [51000, Infinity]];
 const PRICES = { 4: [290, 250, 200, 190, 180, 175], 7: [350, 290, 250, 240, 230, 225], 9: [450, 380, 340, 330, 320, 310], 12: [550, 450, 410, 390, 380, 370] };
+const LID_PRICES = { 9: { white: 90, black: 90, clear: 90, premium: 200 } };
 const VAT = 0.15;
 function priceText(o) {
   const q = Number(o.qty) || 0;
   if (!q) return 'الكمية غير محددة';
-  if (o.type !== 'double' || !PRICES[o.size]) return 'غير موجود في عرض الأسعار (جدار مزدوج 4/7/9/12 فقط)';
-  const i = PRICE_TIERS.findIndex(([a, b]) => q >= a && q <= b);
-  const perK = PRICES[o.size][i];
-  const sub = perK * q / 1000;
   const money = (n) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return `${money(sub * (1 + VAT))} ريال شامل الضريبة (${perK} ريال للألف × ${fmtNum(q)} = ${money(sub)} + ضريبة 15%)`;
+  const parts = []; const missing = [];
+  let sub = 0;
+  if (o.type === 'double' && PRICES[o.size]) {
+    const i = PRICE_TIERS.findIndex(([a, b]) => q >= a && q <= b);
+    const perK = PRICES[o.size][i];
+    sub += perK * q / 1000;
+    parts.push(`أكواب ${perK}/ألف × ${fmtNum(q)} = ${money(perK * q / 1000)}`);
+  } else missing.push('الأكواب');
+  if (o.lid && o.lid !== 'none') {
+    const perK = LID_PRICES[o.size]?.[o.lid];
+    if (perK) {
+      const n = Math.max(1000, Math.ceil(q / 1000) * 1000);
+      sub += perK * n / 1000;
+      parts.push(`${fmtNum(n)} ${LABELS.lid[o.lid]} ${perK}/ألف = ${money(perK * n / 1000)}`);
+    } else missing.push('الغطاء');
+  }
+  const miss = missing.length ? ` • غير مسعّر: ${missing.join(' و')}` : '';
+  if (!parts.length) return `غير موجود في عرض الأسعار${miss}`;
+  return `${money(sub * (1 + VAT))} ريال شامل الضريبة (${parts.join(' + ')} + ضريبة 15%)${miss}`;
 }
 
 // ---------- تفاصيل الطلب ----------

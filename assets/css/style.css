@@ -205,7 +205,8 @@ p { margin: 0 0 1em; }
 .sizes-head p { margin: 0; }
 .size-row {
   list-style: none; margin: 0; padding: 0 0 10px;
-  display: grid; grid-template-columns: repeat(8, 1fr); gap: 12px; align-items: end;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; align-items: end;
+  max-width: 760px; margin-inline: auto;
 }
 .size-item {
   display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px;
@@ -501,12 +502,7 @@ a.contact-item:hover { background: rgba(255, 255, 255, .18); }
   .hero-shape.s2 { inset: 0; clip-path: polygon(0 55%, 100% 30%, 100% 100%, 0 100%); }
   .why-text { text-align: center; }
   .product-grid { grid-template-columns: repeat(2, 1fr); }
-  .size-row {
-    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 128px;
-    overflow-x: auto; scroll-snap-type: x mandatory; padding: 10px 4px 14px; margin-inline: -20px; padding-inline: 20px;
-    scrollbar-width: thin;
-  }
-  .size-row li { scroll-snap-align: start; }
+  .size-row { grid-template-columns: repeat(2, 1fr); gap: 12px; }
   .size-cup { width: calc(var(--w) * .8px); height: calc(var(--h) * .8px); }
   .printing { grid-template-columns: 1fr; gap: 50px; }
   .gallery-grid { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 170px; gap: 12px; }
