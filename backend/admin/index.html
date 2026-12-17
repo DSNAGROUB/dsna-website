@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=5">
+  <link rel="stylesheet" href="admin.css?v=6">
 </head>
 <body>
   <header class="top">
@@ -82,7 +82,29 @@
     </div>
   </div>
 
+  <!-- عارض ملفات PDF داخل التطبيق -->
+  <div class="pdfv" id="pdfv" hidden role="dialog" aria-modal="true" aria-label="ملف التصميم PDF">
+    <div class="pdfv-bar">
+      <button type="button" class="pdfv-back" id="pdfBack" aria-label="رجوع">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        رجوع
+      </button>
+      <b class="pdfv-title" id="pdfTitle">ملف التصميم</b>
+      <div class="pdfv-acts">
+        <button type="button" class="pdfv-btn" id="pdfSave" aria-label="حفظ">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>حفظ</span>
+        </button>
+        <button type="button" class="pdfv-btn" id="pdfShare" aria-label="مشاركة">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4l4 4M6 11H5v9h14v-9h-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>مشاركة</span>
+        </button>
+      </div>
+    </div>
+    <div class="pdfv-pages" id="pdfPages"><p class="pdfv-msg" id="pdfMsg">جاري فتح الملف…</p></div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="admin.js?v=10"></script>
+  <script src="admin.js?v=11"></script>
 </body>
 </html>

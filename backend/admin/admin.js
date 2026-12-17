@@ -214,10 +214,12 @@ function renderOrder(o) {
         : el('p', { class: 'empty', style: 'padding:10px 0', text: 'العميل ما أرفق معاينة.' }),
       o.logo ? el('div', { class: 'logo-box' },
         o.mode === 'file'
-          ? el('span', { class: 'pdf-badge', text: 'PDF' })
+          ? el('button', { class: 'pdf-badge pdf-open', type: 'button', 'aria-label': 'فتح ملف PDF', onclick: () => openPdf(o.logo, o.logo_name || `طلب-${o.no}.pdf`) }, 'PDF')
           : el('div', { class: 'zoomable', role: 'button', tabindex: '0', 'aria-label': 'تكبير الشعار', onclick: () => openViewer(o.logo) }, el('img', { src: o.logo, alt: 'شعار العميل' })),
         el('div', {}, el('small', { text: o.mode === 'file' ? 'ملف التصميم الكامل (PDF)' : 'ملف الشعار الأصلي' }), el('b', { text: o.logo_name || 'logo' })),
-        el('a', { class: 'btn btn-ghost', href: `${o.logo}?download`, text: 'تحميل' }),
+        o.mode === 'file'
+          ? el('button', { class: 'btn', type: 'button', onclick: () => openPdf(o.logo, o.logo_name || `طلب-${o.no}.pdf`) }, 'فتح الملف')
+          : el('a', { class: 'btn btn-ghost', href: `${o.logo}?download`, text: 'تحميل' }),
       ) : null,
       o.preview ? el('div', { class: 'files' }, el('a', { class: 'btn btn-ghost', href: `${o.preview}?download`, text: 'تحميل المعاينة' })) : null,
     ),
@@ -464,3 +466,100 @@ stage.addEventListener('click', (e) => { if (e.target === stage && V.scale === 1
   await loadList(false);
   route();
 })();
+
+
+// ---------- عارض PDF داخل التطبيق (رجوع / حفظ / مشاركة) ----------
+const P = { open: false, blob: null, name: 'file.pdf', job: 0 };
+let pdfjsMod = null;
+const loadPdfjs = async () => {
+  if (!pdfjsMod) {
+    pdfjsMod = await import('/vendor/pdfjs/pdf.min.mjs');
+    pdfjsMod.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.min.mjs';
+  }
+  return pdfjsMod;
+};
+const safeName = (n) => (/\.pdf$/i.test(n) ? n : n + '.pdf');
+
+async function openPdf(src, name) {
+  const job = ++P.job;
+  P.open = true; P.blob = null; P.name = safeName(name);
+  $('pdfTitle').textContent = P.name;
+  const pages = $('pdfPages');
+  pages.innerHTML = '<p class="pdfv-msg">جاري فتح الملف…</p>';
+  $('pdfv').hidden = false;
+  document.body.style.overflow = 'hidden';
+  history.pushState({ pdf: true }, '');
+  $('pdfBack').focus();
+  try {
+    const res = await fetch(src, { credentials: 'same-origin' });
+    if (!res.ok) throw new Error('fetch');
+    const buf = await res.arrayBuffer();
+    if (job !== P.job) return;
+    P.blob = new Blob([buf], { type: 'application/pdf' });
+    const lib = await loadPdfjs();
+    const doc = await lib.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
+    if (job !== P.job) return;
+    pages.innerHTML = '';
+    const width = Math.min(1000, pages.clientWidth - 20);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await doc.getPage(i);
+      if (job !== P.job) return;
+      const base = page.getViewport({ scale: 1 });
+      const vp = page.getViewport({ scale: (width / base.width) * dpr });
+      const c = document.createElement('canvas');
+      c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+      c.setAttribute('aria-label', `صفحة ${i} من ${doc.numPages}`);
+      pages.append(c);
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    }
+  } catch (err) {
+    if (job !== P.job) return;
+    pages.innerHTML = '<p class="pdfv-msg">ما قدرنا نعرض الملف هنا، تقدر تحفظه أو تشاركه من الأزرار فوق.</p>';
+  }
+}
+function closePdf(fromNav) {
+  if (!P.open) return;
+  P.open = false; P.job++;
+  $('pdfv').hidden = true;
+  $('pdfPages').innerHTML = '';
+  document.body.style.overflow = '';
+  if (!fromNav && history.state?.pdf) history.back();
+}
+window.addEventListener('popstate', () => { if (P.open) closePdf(true); });
+document.addEventListener('keydown', (e) => { if (P.open && e.key === 'Escape') closePdf(); });
+$('pdfBack').addEventListener('click', () => closePdf());
+
+async function pdfFile() {
+  for (let i = 0; i < 50 && !P.blob && P.open; i++) await new Promise(r => setTimeout(r, 100));
+  return P.blob ? new File([P.blob], P.name, { type: 'application/pdf' }) : null;
+}
+async function sharePdf() {
+  const file = await pdfFile();
+  if (!file) return toast('الملف لسا ما تحمّل');
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: P.name }); } catch (e) { if (e.name !== 'AbortError') toast('ما قدرنا نشارك الملف'); }
+    return true;
+  }
+  return false;
+}
+function downloadPdf(file) {
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url; a.download = file.name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+// حفظ: على الآيفون نفتح قائمة المشاركة (فيها «حفظ في الملفات») لأن التنزيل المباشر يطلع من التطبيق
+$('pdfSave').addEventListener('click', async () => {
+  const file = await pdfFile();
+  if (!file) return toast('الملف لسا ما تحمّل');
+  if (isIOS && await sharePdf()) return;
+  downloadPdf(file);
+  toast('تم حفظ الملف');
+});
+$('pdfShare').addEventListener('click', async () => {
+  if (await sharePdf()) return;
+  const file = await pdfFile();
+  if (file) { downloadPdf(file); toast('المشاركة غير مدعومة هنا، فحفظنا الملف بدلها'); }
+});
