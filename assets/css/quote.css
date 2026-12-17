@@ -1,0 +1,8 @@
+/* صفحة طلب عرض السعر (نفس عناصر صفحة التصميم بدون الكوب 3D) */
+.quote { padding: 34px 20px 80px; }
+.quote-panel { max-width: 760px; margin-inline: auto; position: static; max-height: none; overflow: visible; }
+.page-quote .designer-head h1 em { font-family: inherit; }
+.quote .step legend i, .quote .field span i { color: #c62f3a; font-style: normal; }
+.quote #qty + .field-err { display: block; margin-top: 6px; }
+.quote #qty + .field-err[hidden] { display: none; }
+.header-actions .btn.active { box-shadow: 0 0 0 3px rgba(15, 155, 215, .35); }

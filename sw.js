@@ -1,12 +1,13 @@
 // DSNA — Service Worker
 // يخلي الموقع يتثبت كتطبيق ويفتح بسرعة، ويشتغل حتى لو النت ضعيف.
 // عند أي تحديث كبير للموقع غيّر رقم النسخة هنا حتى تنمسح النسخ القديمة.
-const CACHE = 'dsna-v7';
+const CACHE = 'dsna-v8';
 
 const CORE = [
   './',
   'index.html',
   'design.html',
+  'quote.html',
   'manifest.webmanifest',
   'assets/img/dsna-mark.svg',
   'assets/icons/icon-192.png',
