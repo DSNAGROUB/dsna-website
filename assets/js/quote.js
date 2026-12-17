@@ -4,7 +4,7 @@
 const ORDER_API = 'https://api.dsna.net/orders';
 const WA_NUMBER = '966590180000';
 const MAX_FILE_MB = 15;
-import { estimate, estimateText, renderPriceBox, MIN_QTY } from './pricing.js?v=4';
+import { estimate, estimateText, renderPriceBox, MIN_QTY, lidCount } from './pricing.js?v=5';
 
 const LABELS = {
   type: { single: 'جدار واحد', double: 'جدار مزدوج', ripple: 'جدار مموّج' },
@@ -17,7 +17,7 @@ const state = { type: 'single', size: 12, lid: 'black', pdfFile: null };
 const ui = {
   input: $('pdfInput'), drop: $('pdfDrop'), row: $('pdfRow'), name: $('pdfName'), meta: $('pdfMeta'),
   remove: $('btnRemovePdf'), error: $('pdfError'), noFile: $('pdfNoFile'),
-  qty: $('qty'), errQty: $('errQty'),
+  qty: $('qty'), errQty: $('errQty'), lidQty: $('lidQty'), lidQtyWrap: $('lidQtyWrap'),
   name_: $('cName'), phone: $('cPhone'), city: $('cCity'), notes: $('cNotes'),
   errName: $('errName'), errPhone: $('errPhone'), errCity: $('errCity'),
   btn: $('btnOrder'), send: $('btnSend'),
@@ -58,9 +58,17 @@ document.querySelectorAll('[data-group]').forEach(groupEl => {
 
 // ---------- السعر التقديري ----------
 function updatePrice() {
-  renderPriceBox($('priceBox'), estimate(state.type, state.size, ui.qty.value, state.lid), state.size);
+  ui.lidQtyWrap.hidden = state.lid === 'none';
+  renderPriceBox($('priceBox'), estimate(state.type, state.size, ui.qty.value, state.lid, ui.lidQty.value), state.size);
 }
 ui.qty.addEventListener('input', updatePrice);
+ui.lidQty.addEventListener('input', updatePrice);
+ui.lidQty.addEventListener('change', () => { const n = lidCount(ui.lidQty.value); ui.lidQty.value = n || ''; updatePrice(); });
+function lidQtyText() {
+  if (state.lid === 'none') return 'بدون';
+  const n = lidCount(ui.lidQty.value);
+  return n ? `${n.toLocaleString('en-US')} غطاء` : 'غير محددة';
+}
 updatePrice();
 
 // ---------- ملف PDF ----------
@@ -135,8 +143,9 @@ function specs() {
     ['نوع الكوب', LABELS.type[state.type]],
     ['المقاس', `${state.size} أونصة`],
     ['الغطاء', LABELS.lid[state.lid]],
-    ['الكمية', `${qty.toLocaleString('en-US')} كوب`],
-    ['السعر التقديري', estimateText(estimate(state.type, state.size, qty, state.lid))],
+    ['كمية الأكواب', `${qty.toLocaleString('en-US')} كوب`],
+    ['كمية الأغطية', lidQtyText()],
+    ['السعر التقديري', estimateText(estimate(state.type, state.size, qty, state.lid, ui.lidQty.value))],
     ['التصميم', state.pdfFile ? 'ملف PDF مرفق' : 'بدون ملف (يحتاج تصميم)'],
   ];
 }
@@ -181,6 +190,7 @@ async function submitOrder(channel) {
     fd.append('lid', state.lid);
     fd.append('mode', state.pdfFile ? 'file' : 'front');
     fd.append('qty', ui.qty.value);
+    fd.append('lid_qty', state.lid === 'none' ? '' : String(lidCount(ui.lidQty.value) || ''));
     fd.append('channel', channel);
     fd.append('cf-turnstile-response', token);
     if (state.pdfFile) fd.append('logo', state.pdfFile, state.pdfFile.name);

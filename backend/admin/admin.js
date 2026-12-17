@@ -92,7 +92,7 @@ function renderList() {
         : el('div', { class: 'thumb none', text: 'بدون تصميم' }),
       el('div', {},
         el('div', { class: 't' }, el('span', { class: 'no', text: `#${o.no}` }), o.name, o.channel === 'whatsapp' ? el('span', { class: 'chip wa', text: 'واتساب' }) : null),
-        el('div', { class: 's', text: `${o.city} • ${LABELS.type[o.type]} • ${o.size} أونصة${o.qty ? ' • ' + fmtNum(o.qty) + ' كوب' : ''}` }),
+        el('div', { class: 's', text: `${o.city} • ${LABELS.type[o.type]} • ${o.size} أونصة${o.qty ? ' • ' + fmtNum(o.qty) + ' كوب' : ''}${o.lid_qty ? ' • ' + fmtNum(o.lid_qty) + ' غطاء' : ''}` }),
       ),
       el('div', { class: 'side' },
         el('span', { class: `chip ${o.status}`, text: LABELS.status[o.status] }),
@@ -132,20 +132,22 @@ const LID_PRICES = {
 const VAT = 0.15;
 function priceText(o) {
   const q = Number(o.qty) || 0;
-  if (!q) return 'الكمية غير محددة';
+  const lq = Number(o.lid_qty) || 0;
+  if (!q && !lq) return 'الكمية غير محددة';
   const money = (n) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const parts = []; const missing = [];
   let sub = 0;
-  if (o.type === 'double' && PRICES[o.size]) {
+  if (!q) { /* أغطية فقط */ }
+  else if (o.type === 'double' && PRICES[o.size]) {
     const i = PRICE_TIERS.findIndex(([a, b]) => q >= a && q <= b);
     const perK = PRICES[o.size][i];
     sub += perK * q / 1000;
     parts.push(`أكواب ${perK}/ألف × ${fmtNum(q)} = ${money(perK * q / 1000)}`);
   } else missing.push('الأكواب');
-  if (o.lid && o.lid !== 'none') {
+  if (o.lid && o.lid !== 'none' && lq) {
     const perK = LID_PRICES[o.size]?.[o.lid];
     if (perK) {
-      const n = Math.max(1000, Math.ceil(q / 1000) * 1000);
+      const n = Math.max(1000, Math.ceil(lq / 1000) * 1000);
       sub += perK * n / 1000;
       parts.push(`${fmtNum(n)} ${LABELS.lid[o.lid]} ${perK}/ألف = ${money(perK * n / 1000)}`);
     } else missing.push('الغطاء');
@@ -185,7 +187,8 @@ function renderOrder(o) {
     el('dt', { text: 'لون الكوب' }), el('dd', {}, colorName(o.color), el('span', { class: 'swatch', style: `background:${o.color}` })),
     el('dt', { text: 'الغطاء' }), el('dd', { text: LABELS.lid[o.lid] }),
     el('dt', { text: 'الطباعة' }), el('dd', { text: o.logo ? LABELS.mode[o.mode] : 'بدون شعار مرفوع' }),
-    el('dt', { text: 'الكمية' }), el('dd', { text: o.qty ? `${fmtNum(o.qty)} كوب` : 'غير محددة' }),
+    el('dt', { text: 'كمية الأكواب' }), el('dd', { text: o.qty ? `${fmtNum(o.qty)} كوب` : 'غير محددة' }),
+    el('dt', { text: 'كمية الأغطية' }), el('dd', { text: o.lid === 'none' ? 'بدون' : (o.lid_qty ? `${fmtNum(o.lid_qty)} غطاء` : 'غير محددة') }),
     el('dt', { text: 'السعر التقديري' }), el('dd', { text: priceText(o) }),
   );
 

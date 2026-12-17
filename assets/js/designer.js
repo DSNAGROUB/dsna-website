@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
-import { estimate, estimateText, renderPriceBox } from './pricing.js?v=4';
+import { estimate, estimateText, renderPriceBox, lidCount } from './pricing.js?v=5';
 
 // ---------- الإعدادات (عدّلها من هنا) ----------
 const WA_NUMBER = '966590180000';
@@ -49,7 +49,7 @@ const ui = {
   remove: $('btnRemoveFile'), sliders: $('logoSliders'),
   scale: $('rngScale'), posY: $('rngPosY'), rot: $('rngRot'),
   outScale: $('outScale'), outPosY: $('outPosY'), outRot: $('outRot'),
-  custom: $('customColor'), qty: $('qty'), summary: $('summary'),
+  custom: $('customColor'), qty: $('qty'), lidQty: $('lidQty'), lidQtyWrap: $('lidQtyWrap'), summary: $('summary'),
   send: $('btnSend'), download: $('btnDownload'),
   btnRotate: $('btnRotate'), btnReset: $('btnResetView'), toast: $('toast'),
 };
@@ -718,12 +718,14 @@ function specs() {
     ['الطباعة', state.source === 'pdf'
       ? (state.pdfFile ? LABELS.mode.file : 'ملف PDF (لم يُرفع بعد)')
       : (state.image ? LABELS.mode[state.mode] : 'بدون تصميم بعد')],
-    ['الكمية', qty > 0 ? `${qty.toLocaleString('en-US')} كوب` : 'غير محددة'],
-    ['السعر التقديري', estimateText(estimate(state.type, state.size, qty, state.lid))],
+    ['كمية الأكواب', qty > 0 ? `${qty.toLocaleString('en-US')} كوب` : 'غير محددة'],
+    ['كمية الأغطية', lidQtyText()],
+    ['السعر التقديري', estimateText(estimate(state.type, state.size, qty, state.lid, ui.lidQty.value))],
   ];
 }
 function updateSummary() {
-  renderPriceBox($('priceBox'), estimate(state.type, state.size, ui.qty.value, state.lid), state.size);
+  ui.lidQtyWrap.hidden = state.lid === 'none';
+  renderPriceBox($('priceBox'), estimate(state.type, state.size, ui.qty.value, state.lid, ui.lidQty.value), state.size);
   ui.summary.innerHTML = '';
   for (const [k, v] of specs()) {
     const dt = document.createElement('dt'); dt.textContent = k;
@@ -732,6 +734,14 @@ function updateSummary() {
   }
 }
 ui.qty.addEventListener('input', updateSummary);
+ui.lidQty.addEventListener('input', updateSummary);
+// الأغطية بالألف: نقرّب لأعلى عند الخروج من الخانة
+ui.lidQty.addEventListener('change', () => { const n = lidCount(ui.lidQty.value); ui.lidQty.value = n || ''; updateSummary(); });
+function lidQtyText() {
+  if (state.lid === 'none') return 'بدون';
+  const n = lidCount(ui.lidQty.value);
+  return n ? `${n.toLocaleString('en-US')} غطاء` : 'غير محددة';
+}
 
 // ---------- صورة المعاينة ----------
 function snapshotCanvas() {
@@ -900,6 +910,7 @@ async function submitOrder(channel) {
     fd.append('lid', state.lid);
     fd.append('mode', state.source === 'pdf' ? 'file' : state.mode);
     fd.append('qty', ui.qty.value);
+    fd.append('lid_qty', state.lid === 'none' ? '' : String(lidCount(ui.lidQty.value) || ''));
     fd.append('channel', channel);
     fd.append('cf-turnstile-response', token);
     fd.append('preview', await canvasToBlob(snapshotCanvas()), FILE_NAME);

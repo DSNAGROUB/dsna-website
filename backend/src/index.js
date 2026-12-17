@@ -107,6 +107,9 @@ async function createOrder(request, env, ctx) {
   const channel = form.get('channel') === 'whatsapp' ? 'whatsapp' : 'site';
   const qtyRaw = parseInt(digits(String(form.get('qty') || '')), 10);
   const qty = Number.isFinite(qtyRaw) && qtyRaw > 0 && qtyRaw <= 10_000_000 ? qtyRaw : null;
+  const lidRaw = parseInt(digits(String(form.get('lid_qty') || '')), 10);
+  // الأغطية بالألف فقط: نقرّب لأعلى
+  const lidQty = lid !== 'none' && Number.isFinite(lidRaw) && lidRaw > 0 && lidRaw <= 10_000_000 ? Math.ceil(lidRaw / 1000) * 1000 : null;
 
   const errors = {};
   if (name.length < 2) errors.name = 'required';
@@ -135,9 +138,9 @@ async function createOrder(request, env, ctx) {
   }
 
   const row = await env.DB.prepare(
-    `INSERT INTO orders (name, phone, city, notes, cup_type, size_oz, color, lid, print_mode, qty, logo_name, channel)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-  ).bind(name, phone, city, notes, type, size, color, lid, mode, qty, logoName, channel).first();
+    `INSERT INTO orders (name, phone, city, notes, cup_type, size_oz, color, lid, print_mode, qty, lid_qty, logo_name, channel)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+  ).bind(name, phone, city, notes, type, size, color, lid, mode, qty, lidQty, logoName, channel).first();
   const id = row.id;
 
   const keys = {};
@@ -157,7 +160,7 @@ async function createOrder(request, env, ctx) {
   }
 
   const no = orderNo(id);
-  const qtyText = qty ? ` • ${qty.toLocaleString('en-US')} كوب` : '';
+  const qtyText = (qty ? ` • ${qty.toLocaleString('en-US')} كوب` : '') + (lidQty ? ` • ${lidQty.toLocaleString('en-US')} غطاء` : '');
   ctx.waitUntil(notifyAdmins(env, {
     title: channel === 'whatsapp' ? `طلب جديد #${no} (واتساب)` : `طلب جديد #${no}`,
     body: `${name} • ${city}\n${TYPE_AR[type]} • ${size} أونصة${qtyText}`,
@@ -190,7 +193,7 @@ function publicOrder(o) {
   return {
     id: o.id, no: orderNo(o.id), created_at: o.created_at, updated_at: o.updated_at,
     status: o.status, name: o.name, phone: o.phone, city: o.city, notes: o.notes,
-    type: o.cup_type, size: o.size_oz, color: o.color, lid: o.lid, mode: o.print_mode, qty: o.qty,
+    type: o.cup_type, size: o.size_oz, color: o.color, lid: o.lid, mode: o.print_mode, qty: o.qty, lid_qty: o.lid_qty,
     preview: o.preview_key ? `/api/files/${o.preview_key}` : null,
     logo: o.logo_key ? `/api/files/${o.logo_key}` : null,
     logo_name: o.logo_name, admin_note: o.admin_note, channel: o.channel || 'site',

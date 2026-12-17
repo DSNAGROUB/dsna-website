@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css?v=16">
-  <link rel="stylesheet" href="assets/css/designer.css?v=17">
+  <link rel="stylesheet" href="assets/css/designer.css?v=18">
   <link rel="icon" href="assets/img/dsna-mark.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#2E3192">
@@ -245,7 +245,12 @@
 
         <fieldset class="step">
           <legend><span class="step-num">7</span> الكمية <small>(يطلع لك السعر تلقائيًا)</small></legend>
+          <label class="qty-label" for="qty">كمية الأكواب</label>
           <input class="input" type="number" id="qty" inputmode="numeric" min="1" step="1" placeholder="مثال: 5000 كوب">
+          <div class="lid-qty-wrap" id="lidQtyWrap">
+            <label class="qty-label" for="lidQty">كمية الأغطية <small>(بالألف: 1000، 2000، ...)</small></label>
+            <input class="input" type="number" id="lidQty" inputmode="numeric" min="0" step="1000" placeholder="مثال: 5000 غطاء (اتركه فاضي إذا ما تبي أغطية)">
+          </div>
           <div class="price-box" id="priceBox" aria-live="polite"></div>
         </fieldset>
 
@@ -328,6 +333,6 @@
 
   <script src="assets/js/main.js?v=13" defer></script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-  <script type="module" src="assets/js/designer.js?v=23"></script>
+  <script type="module" src="assets/js/designer.js?v=24"></script>
 </body>
 </html>

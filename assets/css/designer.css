@@ -286,3 +286,9 @@
 .price-box .pb-warn { margin: 0; padding: 8px 12px; border-radius: 10px; background: #fff7e0; color: #8a5a00; font-size: .86rem; }
 
 .price-box .pb-missing { margin-top: 8px; font-size: .8rem; }
+
+/* كمية الأكواب والأغطية */
+.qty-label { display: block; font-weight: 700; font-size: .88rem; margin: 4px 0 6px; }
+.qty-label small { font-weight: 500; color: var(--muted, #6b7280); }
+.lid-qty-wrap { margin-top: 12px; }
+.lid-qty-wrap[hidden] { display: none; }
