@@ -267,3 +267,7 @@
 .pdf-nofile .btn { margin-top: 4px; }
 .pdf-nofile.pulse { animation: nofilePulse 1.2s ease 2; }
 @keyframes nofilePulse { 50% { box-shadow: 0 0 0 6px rgba(37, 211, 102, .25); } }
+
+/* أنواع الغطاء (5 خيارات) */
+.lid-chips { grid-template-columns: repeat(5, 1fr); }
+@media (max-width: 480px) { .lid-chips { grid-template-columns: repeat(3, 1fr); } }

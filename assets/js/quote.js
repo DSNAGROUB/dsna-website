@@ -7,7 +7,7 @@ const MAX_FILE_MB = 15;
 
 const LABELS = {
   type: { single: 'جدار واحد', double: 'جدار مزدوج', ripple: 'جدار مموّج' },
-  lid: { black: 'غطاء أسود', white: 'غطاء أبيض', none: 'بدون غطاء' },
+  lid: { white: 'غطاء أبيض', black: 'غطاء أسود', clear: 'غطاء شفاف', premium: 'غطاء فاخر', none: 'بدون غطاء' },
 };
 
 const $ = (id) => document.getElementById(id);

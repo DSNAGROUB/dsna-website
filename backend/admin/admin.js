@@ -5,7 +5,7 @@ const LABELS = {
   status: { new: 'جديد', contacted: 'تم التواصل', production: 'قيد التنفيذ', done: 'مكتمل', cancelled: 'ملغي' },
   type: { single: 'جدار واحد', double: 'جدار مزدوج', ripple: 'جدار مموّج' },
   mode: { front: 'شعار أمامي', both: 'أمامي وخلفي', wrap: 'تغليف كامل', file: 'ملف تصميم كامل PDF' },
-  lid: { black: 'غطاء أسود', white: 'غطاء أبيض', none: 'بدون غطاء' },
+  lid: { white: 'غطاء أبيض', black: 'غطاء أسود', clear: 'غطاء شفاف', premium: 'غطاء فاخر', none: 'بدون غطاء' },
   color: {
     '#ffffff': 'أبيض', '#c9a47c': 'كرافت', '#1f2228': 'أسود', '#2e3192': 'كحلي',
     '#0f9bd7': 'سماوي', '#2e7d4f': 'أخضر', '#c62f3a': 'أحمر',

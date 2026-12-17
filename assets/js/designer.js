@@ -26,7 +26,7 @@ const SIZES = {
 const LABELS = {
   type: { single: 'جدار واحد', double: 'جدار مزدوج', ripple: 'جدار مموّج' },
   mode: { front: 'شعار أمامي', both: 'أمامي وخلفي', wrap: 'تغليف كامل', file: 'ملف تصميم كامل PDF' },
-  lid: { black: 'غطاء أسود', white: 'غطاء أبيض', none: 'بدون غطاء' },
+  lid: { white: 'غطاء أبيض', black: 'غطاء أسود', clear: 'غطاء شفاف', premium: 'غطاء فاخر', none: 'بدون غطاء' },
   color: {
     '#ffffff': 'أبيض', '#c9a47c': 'كرافت', '#1f2228': 'أسود', '#2e3192': 'كحلي',
     '#0f9bd7': 'سماوي', '#2e7d4f': 'أخضر', '#c62f3a': 'أحمر',
@@ -375,23 +375,51 @@ function buildCup() {
 
 function buildLid(R, H) {
   const g = new THREE.Group();
-  const color = state.lid === 'black' ? '#1d1f24' : '#f2f2f0';
-  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0, side: THREE.DoubleSide });
-  const P = [
+  const kind = state.lid;
+  // المواد حسب نوع الغطاء
+  const LID_LOOK = {
+    white: { color: '#f2f2f0', hole: '#cfcfcb' },
+    black: { color: '#1d1f24', hole: '#08090b' },
+    premium: { color: '#141518', hole: '#050506' },
+    clear: { color: '#dff1ff', hole: '#b9c6d3' },
+  };
+  const look = LID_LOOK[kind] || LID_LOOK.black;
+  let mat;
+  if (kind === 'clear') {
+    // بلاستيك شفاف: نشوف حافة الكوب من خلاله
+    mat = new THREE.MeshPhysicalMaterial({
+      color: look.color, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.2,
+      clearcoat: 1, clearcoatRoughness: 0.05, side: THREE.DoubleSide, depthWrite: false,
+    });
+  } else if (kind === 'premium') {
+    // غطاء فاخر: لمعة عالية وطبقة لامعة
+    mat = new THREE.MeshPhysicalMaterial({
+      color: look.color, roughness: 0.18, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.08, side: THREE.DoubleSide,
+    });
+  } else {
+    mat = new THREE.MeshStandardMaterial({ color: look.color, roughness: 0.35, metalness: 0, side: THREE.DoubleSide });
+  }
+  // الفاخر بقبة أعلى وحلقة بارزة
+  const P = (kind === 'premium' ? [
+    [0, 0.40], [0.50, 0.40], [0.60, 0.39], [0.68, 0.36], [0.74, 0.30], [0.78, 0.22], [0.82, 0.17],
+    [0.92, 0.175], [1.02, 0.13], [1.065, 0.09], [1.08, 0.02], [1.07, -0.05], [1.04, -0.065],
+  ] : [
     [0, 0.30], [0.60, 0.30], [0.68, 0.285], [0.74, 0.24], [0.79, 0.16], [0.84, 0.13],
     [1.02, 0.12], [1.065, 0.085], [1.08, 0.02], [1.07, -0.05], [1.04, -0.065],
-  ].map(([x, y]) => new THREE.Vector2(x * R, y * R));
+  ]).map(([x, y]) => new THREE.Vector2(x * R, y * R));
   const lid = new THREE.Mesh(new THREE.LatheGeometry(P, 160), mat);
+  lid.renderOrder = kind === 'clear' ? 2 : 0;
   g.add(lid);
 
   // فتحة الشرب
+  const topY = kind === 'premium' ? 0.402 : 0.302;
   const hole = new THREE.Mesh(
     new THREE.CapsuleGeometry(R * 0.045, R * 0.17, 6, 16),
-    new THREE.MeshStandardMaterial({ color: state.lid === 'black' ? '#08090b' : '#cfcfcb', roughness: 0.6 })
+    new THREE.MeshStandardMaterial({ color: look.hole, roughness: 0.6, transparent: kind === 'clear', opacity: kind === 'clear' ? 0.6 : 1 })
   );
   hole.rotation.z = Math.PI / 2;
   hole.scale.set(0.25, 1, 1);
-  hole.position.set(0, R * 0.302, R * 0.42);
+  hole.position.set(0, R * topY, R * (kind === 'premium' ? 0.36 : 0.42));
   g.add(hole);
 
   g.position.y = H;
@@ -404,7 +432,7 @@ const VIEW_DIR = new THREE.Vector3(0, 0.32, 1).normalize();
 
 // المسافة المناسبة حتى يملأ الكوب الإطار
 function computeFit(aspect, margin = 1.3) {
-  const lidH = state.lid === 'none' ? 0 : geo.R * 0.3;
+  const lidH = state.lid === 'none' ? 0 : geo.R * (state.lid === 'premium' ? 0.4 : 0.3);
   const h = geo.H + lidH;
   const w = geo.R * 2.3;
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));

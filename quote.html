@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css?v=14">
-  <link rel="stylesheet" href="assets/css/designer.css?v=14">
+  <link rel="stylesheet" href="assets/css/designer.css?v=15">
   <link rel="icon" href="assets/img/dsna-mark.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#2E3192">
@@ -136,9 +136,11 @@
 
         <fieldset class="step">
           <legend><span class="step-num">4</span> الغطاء</legend>
-          <div class="segmented" data-group="lid">
-            <button type="button" data-value="black" aria-pressed="true">أسود</button>
+          <div class="chips lid-chips" data-group="lid">
             <button type="button" data-value="white" aria-pressed="false">أبيض</button>
+            <button type="button" data-value="black" aria-pressed="true">أسود</button>
+            <button type="button" data-value="clear" aria-pressed="false">شفاف</button>
+            <button type="button" data-value="premium" aria-pressed="false">فاخر</button>
             <button type="button" data-value="none" aria-pressed="false">بدون غطاء</button>
           </div>
         </fieldset>
@@ -225,6 +227,6 @@
 
   <script src="assets/js/main.js?v=13" defer></script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-  <script type="module" src="assets/js/quote.js?v=1"></script>
+  <script type="module" src="assets/js/quote.js?v=2"></script>
 </body>
 </html>
