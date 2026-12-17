@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css?v=14">
-  <link rel="stylesheet" href="assets/css/designer.css?v=13">
+  <link rel="stylesheet" href="assets/css/designer.css?v=14">
   <link rel="icon" href="assets/img/dsna-mark.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#2E3192">
@@ -113,6 +113,11 @@
 
         <fieldset class="step">
           <legend><span class="step-num">1</span> ارفع تصميمك</legend>
+          <div class="segmented src-switch" data-group="source">
+            <button type="button" data-value="logo" aria-pressed="true">شعار أو صورة</button>
+            <button type="button" data-value="pdf" aria-pressed="false">ملف تصميم كامل PDF</button>
+          </div>
+          <div id="srcLogo">
           <label class="dropzone" id="dropzone">
             <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>
@@ -129,9 +134,40 @@
           </div>
           <p class="msg msg-warn" id="fileWarn" hidden></p>
           <p class="msg msg-error" id="fileError" role="alert" hidden></p>
+          </div>
+
+          <div id="srcPdf" hidden>
+            <label class="dropzone" id="pdfDrop">
+              <input type="file" id="pdfInput" accept="application/pdf,.pdf" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14h6M9 17h4"/></svg>
+              <strong>ارفع ملف تصميم الكوب (المروحة) بصيغة PDF</strong>
+              <span>التصميم المفرود للكوب مثل ملفات المطابع • PDF فقط • حتى 15 ميجا</span>
+            </label>
+            <div class="file-row" id="pdfRow" hidden>
+              <span class="pdf-badge" aria-hidden="true">PDF</span>
+              <div class="file-info">
+                <strong id="pdfName"></strong>
+                <span id="pdfMeta"></span>
+              </div>
+              <button type="button" class="link-btn" id="btnRemovePdf">حذف</button>
+            </div>
+            <label class="pdf-page" id="pdfPageWrap" hidden>
+              <span>الملف فيه أكثر من مقاس، اختر الصفحة:</span>
+              <select id="pdfPage"></select>
+            </label>
+            <p class="msg msg-error" id="pdfError" role="alert" hidden></p>
+            <p class="pdf-help">
+              <a href="assets/files/dsna-cup-template.pdf" download>حمّل ملف نموذج</a> يوضح شكل الملف المطلوب.
+            </p>
+            <div class="pdf-nofile" id="pdfNoFile">
+              <b>ما عندك ملف تصميم جاهز؟</b>
+              <span>تواصل معنا واتساب وفريقنا يصمم لك كوبك بهويتك.</span>
+              <a class="btn btn-wa btn-sm" href="https://wa.me/966590180000?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A3%D8%A8%D8%BA%D9%89%20%D8%AA%D8%B5%D9%85%D9%8A%D9%85%20%D9%84%D9%83%D9%88%D8%A8%20%D8%A8%D9%87%D9%88%D9%8A%D8%AA%D9%8A" target="_blank" rel="noopener">تواصل للتصميم واتساب</a>
+            </div>
+          </div>
         </fieldset>
 
-        <fieldset class="step">
+        <fieldset class="step" id="stepMode">
           <legend><span class="step-num">2</span> طريقة الطباعة</legend>
           <div class="segmented" data-group="mode">
             <button type="button" data-value="front" aria-pressed="true">شعار أمامي</button>
@@ -183,7 +219,7 @@
           </div>
         </fieldset>
 
-        <fieldset class="step">
+        <fieldset class="step" id="stepColor">
           <legend><span class="step-num">5</span> لون الكوب</legend>
           <div class="swatches" data-group="color">
             <button type="button" data-value="#ffffff" aria-pressed="true" style="--c:#ffffff" aria-label="أبيض" title="أبيض"></button>
@@ -293,6 +329,6 @@
 
   <script src="assets/js/main.js?v=13" defer></script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-  <script type="module" src="assets/js/designer.js?v=13"></script>
+  <script type="module" src="assets/js/designer.js?v=17"></script>
 </body>
 </html>

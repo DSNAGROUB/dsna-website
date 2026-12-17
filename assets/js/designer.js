@@ -25,7 +25,7 @@ const SIZES = {
 };
 const LABELS = {
   type: { single: 'جدار واحد', double: 'جدار مزدوج', ripple: 'جدار مموّج' },
-  mode: { front: 'شعار أمامي', both: 'أمامي وخلفي', wrap: 'تغليف كامل' },
+  mode: { front: 'شعار أمامي', both: 'أمامي وخلفي', wrap: 'تغليف كامل', file: 'ملف تصميم كامل PDF' },
   lid: { black: 'غطاء أسود', white: 'غطاء أبيض', none: 'بدون غطاء' },
   color: {
     '#ffffff': 'أبيض', '#c9a47c': 'كرافت', '#1f2228': 'أسود', '#2e3192': 'كحلي',
@@ -38,6 +38,8 @@ const state = {
   mode: 'front', type: 'single', size: 12, color: '#ffffff', lid: 'black',
   scale: 0.45, posY: 0.5, rot: 0,
   image: null, imageName: '', autoRotate: true,
+  source: 'logo',          // logo = شعار/صورة، pdf = ملف تصميم كامل (مروحة)
+  fan: null, pdfFile: null, pdfDoc: null,
 };
 
 // ---------- عناصر الصفحة ----------
@@ -207,9 +209,31 @@ function drawWrap(src) {
   }
 }
 
+// ملف PDF: التصميم المفرود يغطي محيط الكوب بالكامل (كل صف = محيط ذاك الارتفاع)
+function drawFan(src) {
+  const CW = designCanvas.width, CH = designCanvas.height;
+  // نقص هامش القص ومنطقة اللصق من الأطراف (مثل القص الفعلي في المصنع)
+  const tx = state.fanIsArc ? 0.022 : 0, ty = state.fanIsArc ? 0.035 : 0;
+  const sx = src.width * tx, sw = src.width * (1 - 2 * tx);
+  const sy0 = src.height * ty, sh = src.height * (1 - 2 * ty);
+  for (let cy = 0; cy < CH; cy++) {
+    const v = 1 - (cy + 0.5) / CH;
+    const rr = radiusAt(lerp(geo.y0, geo.H, v));
+    const circ = CW * rr / geo.R;
+    dctx.drawImage(src, sx, sy0 + (cy / CH) * sh, sw, Math.max(sh / CH, 0.5), CW / 2 - circ / 2, cy, circ, 1.6);
+  }
+}
+
 function drawDesign() {
   const CW = designCanvas.width, CH = designCanvas.height;
   dctx.clearRect(0, 0, CW, CH);
+  if (state.source === 'pdf' && state.fan) {
+    dctx.fillStyle = '#ffffff'; dctx.fillRect(0, 0, CW, CH);
+    dctx.imageSmoothingEnabled = true; dctx.imageSmoothingQuality = 'high';
+    drawFan(state.fan);
+    designTexture.needsUpdate = true;
+    return;
+  }
   dctx.fillStyle = state.color;
   dctx.fillRect(0, 0, CW, CH);
   dctx.imageSmoothingEnabled = true;
@@ -515,6 +539,100 @@ ui.remove.addEventListener('click', () => {
   updateSummary();
 });
 
+// ---------- ملف تصميم كامل PDF ----------
+const pdfUi = {
+  input: $('pdfInput'), drop: $('pdfDrop'), row: $('pdfRow'), name: $('pdfName'), meta: $('pdfMeta'),
+  remove: $('btnRemovePdf'), pageWrap: $('pdfPageWrap'), page: $('pdfPage'), error: $('pdfError'), noFile: $('pdfNoFile'),
+};
+let fanMod = null;
+const loadFan = () => (fanMod ||= import('./fan.js?v=2'));
+function pdfError(msg) { pdfUi.error.textContent = msg; pdfUi.error.hidden = !msg; }
+
+function applySource() {
+  const pdf = state.source === 'pdf';
+  $('srcLogo').hidden = pdf;
+  $('srcPdf').hidden = !pdf;
+  $('stepMode').hidden = pdf;    // طريقة الطباعة ولون الكوب يحددها الملف نفسه
+  $('stepColor').hidden = pdf;
+  // نعيد ترقيم الخطوات الظاهرة
+  let n = 0;
+  document.querySelectorAll('#designerForm .step').forEach(f => {
+    if (f.hidden) return;
+    const num = f.querySelector('.step-num');
+    if (num) num.textContent = String(++n);
+  });
+  if (pdf) loadFan().catch(() => {}); // نجهز قارئ PDF مسبقًا
+  requestDraw();
+}
+
+async function showPdfPage(n) {
+  pdfError('');
+  pdfUi.meta.textContent = 'جاري قراءة التصميم…';
+  try {
+    const { renderPage, unwrapFan } = await loadFan();
+    const page = await renderPage(state.pdfDoc, n);
+    const res = unwrapFan(page);
+    if (!res) throw new Error('shape');
+    state.fan = res.canvas;
+    state.fanIsArc = res.fan;
+    const pages = state.pdfDoc.numPages;
+    pdfUi.meta.textContent = `${res.fan ? 'تم فرد التصميم على الكوب' : 'تم وضع التصميم على الكوب'}${pages > 1 ? ` • صفحة ${n} من ${pages}` : ''}`;
+  } catch {
+    state.fan = null;
+    pdfUi.meta.textContent = '';
+    pdfError('ما قدرنا نتعرف على تصميم الكوب في هذي الصفحة. تأكد إن الملف فيه مروحة الكوب (التصميم المفرود)، أو تواصل معنا واتساب.');
+  }
+  requestDraw();
+  updateSummary();
+}
+
+async function handlePdf(file) {
+  pdfError('');
+  if (!file) return;
+  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  if (!isPdf) { pdfError('لازم يكون الملف بصيغة PDF.'); return; }
+  if (file.size > MAX_FILE_MB * 1024 * 1024) {
+    pdfError(`حجم الملف كبير (${(file.size / 1048576).toFixed(1)} ميجا). الحد الأعلى ${MAX_FILE_MB} ميجا.`);
+    return;
+  }
+  const head = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+  if (String.fromCharCode(...head) !== '%PDF-') { pdfError('الملف مو PDF صحيح.'); return; }
+
+  pdfUi.name.textContent = file.name;
+  pdfUi.meta.textContent = 'جاري فتح الملف…';
+  pdfUi.row.hidden = false;
+  pdfUi.noFile.hidden = true;
+  try {
+    const { openPdf } = await loadFan();
+    state.pdfDoc?.destroy?.();
+    state.pdfDoc = await openPdf(file);
+  } catch {
+    pdfUi.row.hidden = true; pdfUi.noFile.hidden = false;
+    pdfError('ما قدرنا نفتح ملف PDF. جرّب ملف ثاني.');
+    return;
+  }
+  state.pdfFile = file;
+  const pages = state.pdfDoc.numPages;
+  pdfUi.page.replaceChildren(...Array.from({ length: pages }, (_, i) => new Option(`الصفحة ${i + 1}`, String(i + 1))));
+  pdfUi.pageWrap.hidden = pages < 2;
+  await showPdfPage(1);
+}
+
+pdfUi.input.addEventListener('change', () => handlePdf(pdfUi.input.files[0]));
+['dragenter', 'dragover'].forEach(ev => pdfUi.drop.addEventListener(ev, e => { e.preventDefault(); pdfUi.drop.classList.add('drag'); }));
+['dragleave', 'drop'].forEach(ev => pdfUi.drop.addEventListener(ev, e => { e.preventDefault(); pdfUi.drop.classList.remove('drag'); }));
+pdfUi.drop.addEventListener('drop', e => handlePdf(e.dataTransfer.files[0]));
+pdfUi.page.addEventListener('change', () => showPdfPage(Number(pdfUi.page.value)));
+pdfUi.remove.addEventListener('click', () => {
+  state.pdfDoc?.destroy?.();
+  state.pdfDoc = null; state.pdfFile = null; state.fan = null;
+  pdfUi.input.value = '';
+  pdfUi.row.hidden = true; pdfUi.pageWrap.hidden = true; pdfUi.noFile.hidden = false;
+  pdfError('');
+  requestDraw();
+  updateSummary();
+});
+
 // ---------- أزرار الاختيار ----------
 function setPressed(group, value) {
   document.querySelectorAll(`[data-group="${group}"] [data-value]`).forEach(b => {
@@ -545,6 +663,7 @@ ui.custom.addEventListener('input', () => {
 });
 
 function onChange(group) {
+  if (group === 'source') applySource();
   if (group === 'size' || group === 'type' || group === 'lid') buildCup();
   else requestDraw();
   if (group === 'mode') syncSliders();
@@ -569,9 +688,11 @@ function specs() {
   return [
     ['نوع الكوب', LABELS.type[state.type]],
     ['المقاس', `${state.size} أونصة`],
-    ['لون الكوب', colorName(state.color)],
+    ['لون الكوب', state.source === 'pdf' ? 'حسب ملف التصميم' : colorName(state.color)],
     ['الغطاء', LABELS.lid[state.lid]],
-    ['الطباعة', state.image ? LABELS.mode[state.mode] : 'بدون تصميم بعد'],
+    ['الطباعة', state.source === 'pdf'
+      ? (state.pdfFile ? LABELS.mode.file : 'ملف PDF (لم يُرفع بعد)')
+      : (state.image ? LABELS.mode[state.mode] : 'بدون تصميم بعد')],
     ['الكمية', qty > 0 ? `${qty.toLocaleString('en-US')} كوب` : 'غير محددة'],
   ];
 }
@@ -712,6 +833,13 @@ function waMessage(orderNo) {
 let sending = false;
 async function submitOrder(channel) {
   if (sending) return;
+  if (state.source === 'pdf' && !state.pdfFile) {
+    const box = $('pdfNoFile');
+    $('srcPdf').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    box.classList.remove('pulse'); void box.offsetWidth; box.classList.add('pulse');
+    toast('ارفع ملف التصميم PDF، أو تواصل معنا واتساب ونصمم لك');
+    return;
+  }
   if (!validateContact()) return;
   const token = document.querySelector('[name="cf-turnstile-response"]')?.value;
   if (!token) {
@@ -743,12 +871,13 @@ async function submitOrder(channel) {
     fd.append('size', String(state.size));
     fd.append('color', state.color);
     fd.append('lid', state.lid);
-    fd.append('mode', state.mode);
+    fd.append('mode', state.source === 'pdf' ? 'file' : state.mode);
     fd.append('qty', ui.qty.value);
     fd.append('channel', channel);
     fd.append('cf-turnstile-response', token);
     fd.append('preview', await canvasToBlob(snapshotCanvas()), FILE_NAME);
-    if (state.imageFile) fd.append('logo', state.imageFile, state.imageFile.name);
+    if (state.source === 'pdf') fd.append('logo', state.pdfFile, state.pdfFile.name);
+    else if (state.imageFile) fd.append('logo', state.imageFile, state.imageFile.name);
 
     const res = await fetch(ORDER_API, { method: 'POST', body: fd });
     const out = await res.json().catch(() => ({}));

@@ -4,7 +4,7 @@
 const LABELS = {
   status: { new: 'جديد', contacted: 'تم التواصل', production: 'قيد التنفيذ', done: 'مكتمل', cancelled: 'ملغي' },
   type: { single: 'جدار واحد', double: 'جدار مزدوج', ripple: 'جدار مموّج' },
-  mode: { front: 'شعار أمامي', both: 'أمامي وخلفي', wrap: 'تغليف كامل' },
+  mode: { front: 'شعار أمامي', both: 'أمامي وخلفي', wrap: 'تغليف كامل', file: 'ملف تصميم كامل PDF' },
   lid: { black: 'غطاء أسود', white: 'غطاء أبيض', none: 'بدون غطاء' },
   color: {
     '#ffffff': 'أبيض', '#c9a47c': 'كرافت', '#1f2228': 'أسود', '#2e3192': 'كحلي',
@@ -174,8 +174,10 @@ function renderOrder(o) {
         ? el('div', { class: 'preview zoomable', role: 'button', tabindex: '0', 'aria-label': 'تكبير المعاينة', onclick: () => openViewer(o.preview) }, el('img', { src: o.preview, alt: 'معاينة الكوب' }))
         : el('p', { class: 'empty', style: 'padding:10px 0', text: 'العميل ما أرفق معاينة.' }),
       o.logo ? el('div', { class: 'logo-box' },
-        el('div', { class: 'zoomable', role: 'button', tabindex: '0', 'aria-label': 'تكبير الشعار', onclick: () => openViewer(o.logo) }, el('img', { src: o.logo, alt: 'شعار العميل' })),
-        el('div', {}, el('small', { text: 'ملف الشعار الأصلي' }), el('b', { text: o.logo_name || 'logo' })),
+        o.mode === 'file'
+          ? el('span', { class: 'pdf-badge', text: 'PDF' })
+          : el('div', { class: 'zoomable', role: 'button', tabindex: '0', 'aria-label': 'تكبير الشعار', onclick: () => openViewer(o.logo) }, el('img', { src: o.logo, alt: 'شعار العميل' })),
+        el('div', {}, el('small', { text: o.mode === 'file' ? 'ملف التصميم الكامل (PDF)' : 'ملف الشعار الأصلي' }), el('b', { text: o.logo_name || 'logo' })),
         el('a', { class: 'btn btn-ghost', href: `${o.logo}?download`, text: 'تحميل' }),
       ) : null,
       o.preview ? el('div', { class: 'files' }, el('a', { class: 'btn btn-ghost', href: `${o.preview}?download`, text: 'تحميل المعاينة' })) : null,

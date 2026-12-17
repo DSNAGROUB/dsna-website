@@ -7,13 +7,13 @@ import { verifyAccess } from './access.js';
 const TYPES = ['single', 'double', 'ripple'];
 const SIZES = [4, 6, 8, 10, 12, 16, 20, 24];
 const LIDS = ['black', 'white', 'none'];
-const MODES = ['front', 'both', 'wrap'];
+const MODES = ['front', 'both', 'wrap', 'file'];
 const STATUSES = ['new', 'contacted', 'production', 'done', 'cancelled'];
 const TYPE_AR = { single: 'جدار واحد', double: 'جدار مزدوج', ripple: 'جدار مموّج' };
 
 const MAX_LOGO = 15 * 1024 * 1024;
 const MAX_PREVIEW = 4 * 1024 * 1024;
-const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
+const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml', 'application/pdf'];
 
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), {
@@ -70,6 +70,7 @@ function sniffImage(bytes, declared) {
   const b = new Uint8Array(bytes.slice(0, 16));
   if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
   if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46 && b[4] === 0x2d) return 'application/pdf'; // %PDF-
   if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45) return 'image/webp';
   if (declared === 'image/svg+xml') {
     const head = new TextDecoder().decode(bytes.slice(0, 512)).toLowerCase();

@@ -245,3 +245,25 @@
 .order-done-actions .btn-wa[hidden] { display: none; }
 .panel-actions[hidden], .step[hidden] { display: none; }
 .order-done h3 span { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+
+/* مصدر التصميم: شعار أو ملف PDF كامل */
+.src-switch { margin-bottom: 14px; }
+.step[hidden] { display: none; }
+.pdf-badge {
+  width: 48px; height: 48px; border-radius: 10px; flex: none; display: grid; place-items: center;
+  background: #c62f3a; color: #fff; font: 800 .8rem Montserrat, Arial, sans-serif; letter-spacing: .5px;
+}
+.pdf-page { display: grid; gap: 6px; margin-top: 12px; font-size: .9rem; color: var(--muted, #6b7280); }
+.pdf-page[hidden] { display: none; }
+.pdf-page select { padding: 10px 12px; border: 1.5px solid var(--line, #e3e6ef); border-radius: 10px; font: inherit; color: var(--ink, #1f2228); background: #fff; }
+.pdf-help { margin: 12px 0 0; font-size: .88rem; color: var(--muted, #6b7280); }
+.pdf-help a { color: var(--navy, #2E3192); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.pdf-nofile {
+  margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: #eefaf2; border: 1px solid #c9eed6;
+  display: grid; gap: 6px; justify-items: start; font-size: .92rem;
+}
+.pdf-nofile[hidden] { display: none; }
+.pdf-nofile b { color: #146c3a; }
+.pdf-nofile .btn { margin-top: 4px; }
+.pdf-nofile.pulse { animation: nofilePulse 1.2s ease 2; }
+@keyframes nofilePulse { 50% { box-shadow: 0 0 0 6px rgba(37, 211, 102, .25); } }
