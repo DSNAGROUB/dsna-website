@@ -592,3 +592,5 @@ a.contact-item:hover { background: rgba(255, 255, 255, .18); }
 /* بيانات المنشأة بخط صغير جدًا آخر الصفحة */
 .legal { margin: 14px auto 0; max-width: var(--container, 1200px); padding: 0 20px; text-align: center; font-size: .68rem; line-height: 1.8; opacity: .6; }
 .legal bdi { font-family: inherit; letter-spacing: .3px; }
+.legal a { text-decoration: underline; text-underline-offset: 2px; }
+.legal a:hover { color: #fff; }
